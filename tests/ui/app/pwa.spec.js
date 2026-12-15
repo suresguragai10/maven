@@ -119,13 +119,13 @@ test.describe('PWA V1 (install-first, online-first only)', () => {
     });
 
     const cacheNames = await page.evaluate(() => caches.keys());
-    expect(cacheNames).toEqual(['maven-work-desk-offline-v1']);
+    expect(cacheNames).toEqual(['maven-work-desk-offline-v2']);
     const cachedUrls = await page.evaluate(async () => {
-      const cache = await caches.open('maven-work-desk-offline-v1');
+      const cache = await caches.open('maven-work-desk-offline-v2');
       const reqs = await cache.keys();
       return reqs.map((r) => new URL(r.url).pathname);
     });
-    expect(cachedUrls).toEqual(['/staff/offline.html']);
+    expect(cachedUrls).toEqual(['/staff/offline']);
   });
 
   test('losing the connection shows the friendly offline page, not a browser error, and reconnecting recovers normally', async ({ page, context, browserName }) => {
@@ -149,7 +149,7 @@ test.describe('PWA V1 (install-first, online-first only)', () => {
       return !!(reg && reg.active);
     });
     await page.waitForFunction(async () => {
-      const cache = await caches.open('maven-work-desk-offline-v1');
+      const cache = await caches.open('maven-work-desk-offline-v2');
       return !!(await cache.match('/staff/offline.html'));
     });
 
@@ -251,7 +251,7 @@ test.describe('PWA on mobile', () => {
       return !!(reg && reg.active);
     });
     const cacheNames = await page.evaluate(() => caches.keys());
-    expect(cacheNames).toEqual(['maven-work-desk-offline-v1']);
+    expect(cacheNames).toEqual(['maven-work-desk-offline-v2']);
   });
 
   test('iOS: the apple-mobile-web-app meta tags Safari actually reads for "Add to Home Screen" are present', async ({ page }) => {

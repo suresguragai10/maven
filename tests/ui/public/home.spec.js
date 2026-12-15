@@ -6,6 +6,10 @@ test.describe('Home — page shell', () => {
     const errors = [];
     page.on('pageerror', (err) => errors.push(err.message));
     page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });
+    // Tawk's bot protection answers automated browsers with a 403, which
+    // the console reports as a CORS error -- third-party and outside the
+    // site's control, so the chat widget is kept out of this check.
+    await page.route(/embed\.tawk\.to/, (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
 
     await page.goto('/');
 

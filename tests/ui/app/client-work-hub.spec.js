@@ -129,7 +129,7 @@ test.describe('Client Work Hub (Task 25)', () => {
     await expect(page.getByRole('heading', { name: 'Clients' })).toBeVisible();
 
     const betaCard = page.locator('.client-card').filter({ hasText: CLIENT_BETA.name });
-    await betaCard.getByRole('button', { name: 'View Deadlines' }).click();
+    await betaCard.getByRole('button', { name: 'Deadlines' }).click();
 
     await expect(page.getByRole('heading', { name: 'Deadlines' })).toBeVisible();
     await expect(page.getByText('Beta TDS Filing')).toBeVisible();

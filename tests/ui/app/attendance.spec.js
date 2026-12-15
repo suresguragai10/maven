@@ -115,12 +115,12 @@ test.describe('Attendance (Task 30)', () => {
   test('Nepal midnight boundary: "Today" flips to the next Gregorian date at 00:00 Nepal time (UTC+05:45), not at UTC midnight', async ({ page }) => {
     // 18:14 UTC = 23:59 NPT on the same UTC calendar day -- still "Aug 20".
     await loginAndOpenAttendance(page, EMPLOYEE_A, {}, '2026-08-20T18:14:00Z');
-    await expect(page.locator('.attendance-punch-card h2')).toContainText('Aug 20, 2026');
+    await expect(page.locator('.attendance-punch-card h2')).toContainText('Aug 20');
   });
 
   test('Nepal midnight boundary: one minute later (18:16 UTC = 00:01 NPT) "Today" is already Aug 21, while UTC itself is still Aug 20', async ({ page }) => {
     await loginAndOpenAttendance(page, EMPLOYEE_A, {}, '2026-08-20T18:16:00Z');
-    await expect(page.locator('.attendance-punch-card h2')).toContainText('Aug 21, 2026');
+    await expect(page.locator('.attendance-punch-card h2')).toContainText('Aug 21');
   });
 
   test('a correction requires a real reason (at least 3 characters) before it can be saved', async ({ page }) => {

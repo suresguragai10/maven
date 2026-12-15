@@ -79,7 +79,9 @@ async function installSupabaseMock(page, { user, tables }) {
     const table = url.pathname.replace('/rest/v1/', '');
     store[table] = store[table] || [];
 
-    if (request.method() === 'GET') {
+    // HEAD is what supabase-js sends for select(..., { head: true }),
+    // e.g. the notification bell's unread count: same rows, no body.
+    if (request.method() === 'GET' || request.method() === 'HEAD') {
       // Minimal eq.<value> filtering -- enough for the app's own
       // .eq('id', ...) / .eq('work_item_id', ...) lookups (used by
       // .single() calls in particular, which need a real, correctly-
@@ -113,8 +115,8 @@ async function installSupabaseMock(page, { user, tables }) {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        headers: { 'content-range': `0-${Math.max(rows.length - 1, 0)}/${rows.length}` },
-        body: JSON.stringify(rows),
+        headers: { 'content-range': `0-${Math.max(rows.length - 1, 0)}/${rows.length}`, 'access-control-expose-headers': 'content-range' },
+        body: request.method() === 'HEAD' ? '' : JSON.stringify(rows),
       });
       return;
     }

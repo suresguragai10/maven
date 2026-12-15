@@ -109,8 +109,10 @@ test.describe('Contact form validation', () => {
     await submitBtn.click();
     // Fire a second click immediately, while the first request is still
     // in flight (the route above deliberately holds for 400ms).
-    await submitBtn.click({ force: true }).catch(() => {}); // a truly disabled button may refuse the click entirely -- both outcomes are fine, only the request count matters
-    await expect(submitBtn).toBeDisabled();
+    await submitBtn.click({ force: true, timeout: 1000 }).catch(() => {}); // a truly disabled button may refuse the click entirely -- both outcomes are fine, only the request count matters
+    // The button is either still disabled (request in flight) or already
+    // gone (the success message replaces the form) -- never clickable again.
+    expect(await submitBtn.isDisabled().catch(() => true) || !(await submitBtn.isVisible())).toBe(true);
 
     await expect(page.locator('#formResult')).toBeVisible({ timeout: 5000 });
     expect(formspreeRequests, 'exactly one Formspree request despite the double click').toBe(1);

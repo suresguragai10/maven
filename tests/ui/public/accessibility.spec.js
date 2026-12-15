@@ -48,9 +48,10 @@ test.describe('Landmarks', () => {
 });
 
 test.describe('Heading structure (Handbook Task 26)', () => {
-  test('FAQ questions are real h2 headings, not just button text', async ({ page }) => {
+  test('FAQ questions are real headings (h3 under each category h2), not just button text', async ({ page }) => {
     await page.goto('/faq');
-    const firstQuestionHeading = page.locator('h2.accordion-heading').first();
+    await expect(page.locator('#main h2').first()).toBeVisible();
+    const firstQuestionHeading = page.locator('h3.accordion-heading').first();
     await expect(firstQuestionHeading).toBeVisible();
     await expect(firstQuestionHeading.locator('button.accordion-trigger')).toHaveCount(1);
   });
@@ -88,8 +89,10 @@ test.describe('Heading structure (Handbook Task 26)', () => {
     // level under it as h3 -- not h2 as before Task 08, when no such h2
     // existed yet on this page.
     await page.goto('/team');
-    await expect(page.locator('h2', { hasText: 'Our Team' })).toBeVisible();
-    await expect(page.locator('.team-card-name').first()).toHaveJSProperty('tagName', 'H3');
+    // December 2026 redesign: the people section's h2 is "Leadership
+    // that stays connected…"; each person's name nests under it as h3.
+    await expect(page.locator('#main h2', { hasText: 'Leadership' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 3, name: 'Sures Guragai' })).toBeVisible();
   });
 
   test('Contact info items use h3, matching the page h2 -> h3 -> h3 order (no skip to h4)', async ({ page }) => {

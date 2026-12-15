@@ -87,7 +87,7 @@ test.describe('Client Work Detail (Task 26)', () => {
   });
 
   test('the primary next action callout reflects the item\'s actual status', async ({ page }) => {
-    await loginAndOpenDetail(page, ADMIN, clientItem({ status: 'changes_required' }));
+    await loginAndOpenDetail(page, ADMIN, clientItem({ status: 'changes_required', internal_due_date: '2099-09-01', external_due_date: '2099-09-10' }));
     await expect(page.locator('.next-action-callout')).toHaveText('Fix');
   });
 
@@ -165,7 +165,7 @@ test.describe('Client Work Detail (Task 26)', () => {
     await expect(page.getByText('Please double-check the input VAT figure.')).toBeVisible();
     // Activity is NOT visible until its own tab is opened.
     await expect(page.getByText('To Do → In Progress')).not.toBeVisible();
-    await page.getByRole('button', { name: 'Activity' }).click();
+    await page.getByRole('tab', { name: 'Activity' }).click();
     await expect(page.getByText('To Do → In Progress')).toBeVisible();
   });
 

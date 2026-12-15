@@ -137,7 +137,7 @@ test.describe('Role-based navigation (Task 36)', () => {
     for (const label of ['Staff & Access', 'Templates', 'Settings']) {
       await expect(tabs.getByRole('tab', { name: label })).toBeVisible();
     }
-    const cmsLink = page.getByRole('link', { name: 'Website Content Admin' });
+    const cmsLink = page.getByRole('link', { name: /^Content Admin/ });
     await expect(cmsLink).toBeVisible();
     await expect(cmsLink).toHaveAttribute('href', '/admin/');
   });

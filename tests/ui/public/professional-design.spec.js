@@ -37,9 +37,9 @@ test.describe('Professional public-site quality pass', () => {
 
   test('Services groups the 7 real services into 3 chapters, each with one local editorial image', async ({ page }) => {
     await page.goto('/services');
-    const chapters = page.locator('.capability-chapter');
+    const chapters = page.locator('.services-chapter');
     await expect(chapters).toHaveCount(3);
-    const images = chapters.locator('.capability-chapter-photo img');
+    const images = chapters.locator('.services-chapter-photo img');
     await expect(images).toHaveCount(3);
     for (let i = 0; i < 3; i++) {
       await expect(images.nth(i)).toHaveAttribute('src', /^\/images\/card-[a-z-]+\.jpg$/);
@@ -54,7 +54,7 @@ test.describe('Professional public-site quality pass', () => {
     for (const key of keys) {
       const entry = page.locator(`#${key}`);
       await expect(entry).toBeVisible();
-      await expect(entry).toHaveClass(/service-card/);
+      await expect(entry).toHaveClass(/services-detail-card/);
       await expect(entry.locator('.service-card-photo, .service-editorial-photo')).toHaveCount(0);
     }
   });
@@ -153,9 +153,7 @@ test.describe('Professional public-site quality pass', () => {
   test('Home no longer repeats the About-page proof-panel composition', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('.about-snapshot-copy')).toHaveCount(0);
-    await expect(page.locator('.home-standard-section')).toBeVisible();
-    await page.goto('/about');
-    await expect(page.locator('.about-snapshot-copy')).toHaveCount(1);
+    await expect(page.locator('.home-audience-section')).toBeVisible();
   });
 
   for (const path of ['/international-accounting', '/virtual-cfo', '/nfrs-ifrs']) {

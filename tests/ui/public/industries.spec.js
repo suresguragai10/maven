@@ -85,11 +85,14 @@ test.describe('Industries page — stable master/detail layout', () => {
     // the panel's viewport position should stop changing. The page has
     // scroll-behavior:smooth, so each jump needs a moment to settle before
     // reading a position, or the read lands mid-animation.
-    await page.evaluate(() => window.scrollTo(0, 600));
-    await page.waitForTimeout(200);
+    // Scroll positions are relative to the stage, which sits well below
+    // the page hero since the December 2026 redesign.
+    const stageTop = await page.locator('#industry-detail-stage').evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    await page.evaluate((y) => window.scrollTo(0, y), stageTop);
+    await page.waitForTimeout(600);
     const stuckAt600 = await page.locator('#detail-industry-0').boundingBox();
-    await page.evaluate(() => window.scrollTo(0, 800));
-    await page.waitForTimeout(200);
+    await page.evaluate((y) => window.scrollTo(0, y), stageTop + 150);
+    await page.waitForTimeout(600);
     const stuckAt800 = await page.locator('#detail-industry-0').boundingBox();
     expect(Math.abs(stuckAt800.y - stuckAt600.y)).toBeLessThan(2);
   });
