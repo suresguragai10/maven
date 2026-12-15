@@ -201,6 +201,11 @@ function renderFooter() {
     </div>
   </footer>
   <button type="button" class="icon-btn back-to-top" aria-label="Back to top">${icon('arrowUp')}</button>
+  <div class="mobile-action-bar" role="region" aria-label="Quick contact">
+    <a href="tel:${esc(data.brand.mobile.replace(/[^\d+]/g, ''))}">${icon('phone')}<span>Call</span></a>
+    <a href="${data.whatsappHref('Hello Maven, I would like to ask about your services.')}" target="_blank" rel="noopener">${icon('whatsapp')}<span>WhatsApp</span></a>
+    <a class="mobile-action-bar-primary" href="${internalHref('contact.html')}">${icon('send')}<span>Book a call</span></a>
+  </div>
   <div class="cookie-notice" id="cookie-notice" role="region" aria-label="Cookie notice">
     <p>We use Google Fonts, Formspree, Google Maps and Tawk.to live chat. The chat may use cookies or browser storage. <a href="${internalHref('privacy.html')}">Privacy Policy</a></p>
     <button type="button" class="btn btn-primary btn-sm" id="cookie-notice-accept">Got it</button>

@@ -101,3 +101,11 @@ Image slots use `object-fit: cover` over a flexible-height container, not a fixe
 - Floating WhatsApp/Back-to-Top controls respect mobile safe areas and dynamically clear the visible footer instead of covering footer text/actions.
 - Service editorial rows collapse to image-above-copy on narrow screens.
 - Industry detail renders outside the selector grid so selecting one industry cannot stretch sibling cards.
+
+## Light redesign (December 2026)
+
+- Palette shifted to roughly 80% light: `--ivory` page background, warm stone `--mist` for alternating sections, white cards with warm `--border`. Navy is reserved for the international band, the closing CTA band and the footer. `--gold-700` was darkened to `#7A5A1B` so gold labels keep 4.5:1 contrast on stone.
+- Home page order: light hero with an illustrative month-end checklist card → proof strip → "Who we help" tabs (Nepal businesses / International clients / Startups) → 4-step start → client testimonials and team faces → international band → free tools → industries → FAQ → CTA.
+- Tabs (`[data-tabs]` in `client.js`) fail open: without JS every panel is rendered and visible; `.tabs-ready` is added only after the script wires them up.
+- Phones (≤760px) get a fixed quick-contact bar (Call · WhatsApp · Book a call). The Tawk launcher is offset above it on mobile.
+- Calculator cards deep-link to a tab, e.g. `calculators.html#calc-tab-vat`.

@@ -434,6 +434,43 @@
     }
   }
 
+  // ---- Generic tabs ([data-tabs]) ----
+  // Server-rendered HTML shows every panel (fail-open: no JS = all content
+  // readable). Only once this runs does .tabs-ready hide inactive panels.
+  document.querySelectorAll('[data-tabs]').forEach(function (root) {
+    var tabEls = Array.prototype.slice.call(root.querySelectorAll('[role="tab"]'));
+    if (!tabEls.length) return;
+    var select = function (tab, focus) {
+      tabEls.forEach(function (t) {
+        var on = t === tab;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        var panel = document.getElementById(t.getAttribute('aria-controls'));
+        if (panel) {
+          panel.classList.toggle('is-active', on);
+          if (on) panel.removeAttribute('hidden'); else panel.setAttribute('hidden', '');
+        }
+      });
+      if (focus) tab.focus();
+    };
+    tabEls.forEach(function (tab, i) {
+      tab.addEventListener('click', function () { select(tab, false); });
+      tab.addEventListener('keydown', function (e) {
+        var n = tabEls.length, next = null;
+        if (e.key === 'ArrowRight') next = (i + 1) % n;
+        else if (e.key === 'ArrowLeft') next = (i - 1 + n) % n;
+        else if (e.key === 'Home') next = 0;
+        else if (e.key === 'End') next = n - 1;
+        if (next === null) return;
+        e.preventDefault();
+        select(tabEls[next], true);
+      });
+    });
+    root.classList.add('tabs-ready');
+    select(tabEls.filter(function (t) { return t.getAttribute('aria-selected') === 'true'; })[0] || tabEls[0], false);
+  });
+
   // ---- Scroll reveal ----
   // Task 03: .reveal-stagger groups (see styles.css) are observed exactly
   // like .reveal -- the group itself gets is-visible on threshold-cross,
@@ -754,6 +791,9 @@
       var panel = document.getElementById(tab.getAttribute('data-target'));
       if (panel) panel.classList.add('active');
     };
+    // Deep links from the home page tool cards: calculators.html#calc-tab-vat
+    var hashTab = calcTabs.filter(function (t) { return location.hash && t.getAttribute('data-target') === location.hash.slice(1); })[0];
+    if (hashTab) { activateCalcTab(hashTab); setTimeout(function () { scrollElementIntoView(tabBar, 'start'); }, 60); }
     calcTabs.forEach(function (tab) {
       tab.addEventListener('click', function () { activateCalcTab(tab); });
       tab.addEventListener('keydown', function (e) {
@@ -1071,7 +1111,8 @@
     window.Tawk_API = window.Tawk_API || {};
     // Keep Maven-owned navigation/cookie UI above the third-party launcher while
     // leaving the widget comfortably above ordinary page content.
-    window.Tawk_API.customStyle = { zIndex: '118' };
+    // On phones the launcher sits above Maven's quick-contact bar (64px tall).
+    window.Tawk_API.customStyle = { zIndex: '118', visibility: { mobile: { position: 'br', xOffset: 12, yOffset: 76 } } };
     window.Tawk_LoadStart = new Date();
 
     var tawkScript = document.createElement('script');

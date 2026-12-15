@@ -8,7 +8,7 @@ const INDEXABLE_PAGES = [
 ];
 
 test.describe('Professional public-site quality pass', () => {
-  test('Home leads with core finance capability, then establishes standards before international delivery', async ({ page }) => {
+  test('Home leads with who we help, then process, people and international delivery before tools', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('.hero')).toContainText('Kathmandu-based');
     await expect(page.locator('.hero')).toContainText('Remote international support');
@@ -17,22 +17,22 @@ test.describe('Professional public-site quality pass', () => {
       const sections = Array.from(document.querySelectorAll('main section'));
       const indexForEyebrow = (text) => sections.findIndex((s) => {
         const eyebrow = s.querySelector('.eyebrow');
-        return eyebrow && eyebrow.textContent.trim() === text;
+        return eyebrow && eyebrow.textContent.trim().toLowerCase() === text.toLowerCase();
       });
       return {
-        capabilities: indexForEyebrow('Core Capabilities'),
-        standards: indexForEyebrow('How We Work'),
+        audience: indexForEyebrow('Who We Help'),
+        process: indexForEyebrow('Getting Started'),
+        people: indexForEyebrow('Clients & Team'),
         international: indexForEyebrow('Global Outsourced Finance'),
-        reporting: indexForEyebrow('Management Information'),
-        knowledge: indexForEyebrow('Knowledge & Tools'),
+        tools: indexForEyebrow('Free Tools'),
       };
     });
 
-    expect(order.capabilities).toBeGreaterThan(-1);
-    expect(order.standards).toBeGreaterThan(order.capabilities);
-    expect(order.international).toBeGreaterThan(order.standards);
-    expect(order.reporting).toBeGreaterThan(order.international);
-    expect(order.knowledge).toBeGreaterThan(order.reporting);
+    expect(order.audience).toBeGreaterThan(-1);
+    expect(order.process).toBeGreaterThan(order.audience);
+    expect(order.people).toBeGreaterThan(order.process);
+    expect(order.international).toBeGreaterThan(order.people);
+    expect(order.tools).toBeGreaterThan(order.international);
   });
 
   test('Services groups the 7 real services into 3 chapters, each with one local editorial image', async ({ page }) => {
@@ -109,7 +109,10 @@ test.describe('Professional public-site quality pass', () => {
     const page = await context.newPage();
     await page.goto('/');
     await expect(page.locator('.hero .reveal-stagger').first()).toBeVisible();
-    await expect(page.locator('.home-standard-section .reveal').first()).toBeVisible();
+    await expect(page.locator('.home-audience-section .reveal').first()).toBeVisible();
+    // Tabs fail open: without JS every audience panel is readable.
+    await expect(page.locator('.home-audience-panel')).toHaveCount(3);
+    for (const panel of await page.locator('.home-audience-panel').all()) await expect(panel).toBeVisible();
     await context.close();
   });
 
