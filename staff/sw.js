@@ -12,8 +12,13 @@
 // explicitly out of V1 scope and must not be added here without that
 // document being updated first.
 
-var CACHE_NAME = 'maven-work-desk-offline-v1';
-var OFFLINE_URL = '/staff/offline.html';
+// v2: the host serves offline.html at /staff/offline (it 307-redirects
+// the .html form), and browsers refuse to use a redirected cached response
+// for a page navigation -- so the v1 fallback never actually showed.
+// Caching the final URL directly fixes that; the version bump makes every
+// installed copy pick up the change.
+var CACHE_NAME = 'maven-work-desk-offline-v2';
+var OFFLINE_URL = '/staff/offline';
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
@@ -33,7 +38,8 @@ self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches.keys().then(function (names) {
       return Promise.all(
-        names.filter(function (name) { return name !== CACHE_NAME; }).map(function (name) { return caches.delete(name); })
+        // Only this app's own old caches -- the public site shares this origin.
+        names.filter(function (name) { return name.indexOf('maven-work-desk-') === 0 && name !== CACHE_NAME; }).map(function (name) { return caches.delete(name); })
       );
     })
   );
