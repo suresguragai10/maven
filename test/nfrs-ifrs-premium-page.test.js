@@ -43,11 +43,11 @@ test('NFRS IFRS page preserves applicability and audit professional boundaries',
   assert.doesNotMatch(pages, /mandatory for all|guaranteed compliance|statutory auditor|audit opinion by Maven|24\/7/i);
 });
 
-test('NFRS IFRS hero uses responsive reporting image tiers aligned with preload strategy', () => {
+test('NFRS IFRS hero uses the shared light treatment with no photo preload', () => {
   assert.match(css, /card-reporting-640w\.jpg/);
   assert.match(css, /card-reporting-960w\.jpg/);
   assert.match(css, /@media \(min-width:1280px\)[\s\S]*?\.nfrs-hero/);
-  assert.match(build, /file: 'nfrs-ifrs\.html'[\s\S]*?heroImage: '\/images\/card-reporting\.jpg'/);
+  assert.doesNotMatch(build.match(/file: 'nfrs-ifrs\.html'[\s\S]*?\n  \},/)[0], /heroImage:/); // light hero: no photo to preload
 });
 
 test('NFRS IFRS page has dedicated mobile composition and no viewport-width hacks', () => {

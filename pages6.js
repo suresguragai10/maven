@@ -66,7 +66,7 @@ function teamProfileCard(member, index, featured = false) {
 
 function teamHero(h, members) {
   const operatingBase = data.brand && data.brand.addressLine ? data.brand.addressLine : 'Kathmandu, Nepal';
-  return `<section class="team-premium-hero">
+  return `<section class="team-premium-hero inner-hero">
     <div class="container team-premium-hero-grid">
       <div class="team-premium-hero-copy reveal-stagger">
         ${eyebrowOnDark(h.eyebrow)}
@@ -276,7 +276,7 @@ function testimonialsHero(h, items) {
     ? items.map(testimonialSourceRow).join('')
     : `<div class="testimonials-source-empty">No client testimonials are currently published.</div>`;
 
-  return `<section class="testimonials-premium-hero">
+  return `<section class="testimonials-premium-hero inner-hero">
     <div class="container testimonials-premium-hero-grid">
       <div class="testimonials-premium-hero-copy page-hero-animate">
         ${eyebrowOnDark(h.eyebrow)}

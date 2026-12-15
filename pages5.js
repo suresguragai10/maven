@@ -228,9 +228,10 @@ function incomeTaxPanel() {
         </div>
         <span class="calc-hint">Resident women with employment income only, filing individually, get a 10% rebate on computed tax. Not available with married-couple joint filing.</span>
 
+        <p class="calc-example" data-calc-example>Showing an example (NPR 80,000 a month). Type your own figures and the result updates instantly.</p>
         <div class="form-field">
           <label for="tax-monthly-salary">Monthly Salary (NPR)</label>
-          <input id="tax-monthly-salary" type="number" min="0" inputmode="numeric" placeholder="e.g. 80000">
+          <input id="tax-monthly-salary" type="number" min="0" inputmode="numeric" placeholder="e.g. 80000" value="80000">
         </div>
         <div class="form-field">
           <label for="tax-months">Months</label>
@@ -243,14 +244,14 @@ function incomeTaxPanel() {
         </div>
 
         <p class="calc-sec-label">Deductions</p>
-        <span class="calc-hint" style="margin:-4px 0 12px">Caps below are the same across all fiscal years shown here (per the Finance Act in effect when last confirmed) — they may change in a future Finance Act, so double-check before relying on them for filing.</span>
+        <span class="calc-hint" style="margin:-4px 0 12px">Caps follow the Finance Act last confirmed and can change — check them before filing.</span>
         <label class="calc-check"><input id="tax-ssf" type="checkbox"> I contribute to SSF (Social Security Fund)
-          <span style="font-weight:400;color:var(--ink-soft);font-size:.82rem;display:block">Waives only the 1% Social Security Tax on the first income slab below. This is separate from the retirement contribution deduction field further down — fill in both if they apply to you.</span>
+          <span style="font-weight:400;color:var(--ink-soft);font-size:.82rem;display:block">Waives the 1% Social Security Tax on the first slab. Enter retirement contributions separately below.</span>
         </label>
         <div class="form-field" style="margin-top:12px">
           <label for="tax-retirement">Retirement Contribution — SSF / EPF / CIT, Annual (NPR)</label>
           <input id="tax-retirement" type="number" min="0" inputmode="numeric" value="0">
-          <span class="calc-hint" style="margin-top:5px">A separate deduction from the 1% SST waiver above. Combined cap: NPR ${capRetirement} or 1/3 of income, whichever is lower.</span>
+          <span class="calc-hint" style="margin-top:5px">Cap: NPR ${capRetirement} or 1/3 of income, whichever is lower.</span>
         </div>
         <div class="form-field">
           <label for="tax-life">Life Insurance Premium — Annual (NPR)</label>
@@ -269,6 +270,10 @@ function incomeTaxPanel() {
         <p class="calc-big-label">Total Annual Tax</p>
         <div class="calc-big" id="tax-out-annual" aria-live="polite">NPR 0</div>
         <p class="calc-big-sub" id="tax-out-monthly">NPR 0 / month</p>
+        <div class="calc-split-viz" aria-hidden="true">
+        <div class="calc-split-bar" id="tax-split"><span class="calc-split-a"></span><span class="calc-split-b"></span></div>
+        <div class="calc-split-legend"><span><i class="calc-split-a"></i>Take-home</span><span><i class="calc-split-b"></i>Tax</span></div>
+      </div>
 
         <div class="calc-out-row"><span>Gross annual income</span><strong id="tax-out-gross">NPR 0</strong></div>
         <div class="calc-out-row"><span>Total deductions</span><strong id="tax-out-deductions">NPR 0</strong></div>
@@ -283,7 +288,10 @@ function incomeTaxPanel() {
         </table>
 
         <p class="calc-out-note" id="tax-out-disclaimer"></p>
-        <a class="btn btn-primary" href="${internalHref('contact.html')}">Need help with tax filing?</a>
+        <div class="calc-cta calc-cta--dark">
+          <div><strong>Want Maven to file this for you?</strong><span>Salary tax, TDS on payroll and annual returns, handled and checked.</span></div>
+          <a class="btn btn-primary btn-sm" href="${internalHref('contact.html')}">Book a free call</a>
+        </div>
       </div>
     </div>
   </div>`;
@@ -296,11 +304,12 @@ function vatPanel() {
   return `<div class="calc-panel" id="calc-tab-vat" role="tabpanel" aria-labelledby="tab-calc-tab-vat" tabindex="0">
     <div class="calc-simple">
       <h2>VAT Calculator (${vatRate}%)</h2>
-      <p class="calc-desc">Add VAT to a base amount, or extract the VAT portion from a VAT-inclusive total. Updates as you type.</p>
+      <p class="calc-desc">Add VAT to a base amount, or extract the VAT portion from a VAT-inclusive total.</p>
+      <p class="calc-example" data-calc-example>Showing an example (NPR 1,00,000). Type your own figures and the result updates instantly.</p>
       <div class="calc-grid2">
         <div class="form-field">
           <label for="vat-amount">Amount (NPR)</label>
-          <input id="vat-amount" type="number" min="0" inputmode="decimal" placeholder="e.g. 100000">
+          <input id="vat-amount" type="number" min="0" inputmode="decimal" placeholder="e.g. 100000" value="100000">
         </div>
         <div class="form-field">
           <label>Calculation</label>
@@ -315,7 +324,15 @@ function vatPanel() {
         <div class="calc-result-row"><span>VAT (${vatRate}%)</span><strong id="vat-tax">NPR 0</strong></div>
         <div class="calc-result-row total"><span>Amount including VAT</span><strong id="vat-total" aria-live="polite">NPR 0</strong></div>
       </div>
+      <div class="calc-split-viz" aria-hidden="true">
+        <div class="calc-split-bar" id="vat-split"><span class="calc-split-a"></span><span class="calc-split-b"></span></div>
+        <div class="calc-split-legend"><span><i class="calc-split-a"></i>Amount before VAT</span><span><i class="calc-split-b"></i>VAT</span></div>
+      </div>
       <p class="calc-note">${vatNote}</p>
+      <div class="calc-cta">
+        <div><strong>Want Maven to file your VAT every month?</strong><span>Sales and purchase books, monthly VAT returns and IRD deadlines, handled.</span></div>
+        <a class="btn btn-primary btn-sm" href="${internalHref('contact.html')}">Book a free call</a>
+      </div>
     </div>
   </div>`;
 }
@@ -331,6 +348,7 @@ function tdsPanel() {
     <div class="calc-simple">
       <h2>TDS Calculator</h2>
       <p class="calc-desc">Estimate tax deducted at source on common payment types. TDS is calculated on the VAT-exclusive amount.</p>
+      <p class="calc-example" data-calc-example>Showing an example (NPR 50,000). Type your own figures and the result updates instantly.</p>
       <div class="calc-grid2">
         <div class="form-field">
           <label for="tds-type">Payment Type</label>
@@ -340,7 +358,7 @@ function tdsPanel() {
         </div>
         <div class="form-field">
           <label for="tds-amount">Payment Amount, excluding VAT (NPR)</label>
-          <input id="tds-amount" type="number" min="0" inputmode="decimal" placeholder="e.g. 50000">
+          <input id="tds-amount" type="number" min="0" inputmode="decimal" placeholder="e.g. 50000" value="50000">
         </div>
       </div>
       <div class="calc-results">
@@ -348,7 +366,15 @@ function tdsPanel() {
         <div class="calc-result-row"><span>TDS to deduct &amp; deposit</span><strong id="tds-tax" aria-live="polite">NPR 0</strong></div>
         <div class="calc-result-row total"><span>Net payable to recipient</span><strong id="tds-net">NPR 0</strong></div>
       </div>
-      <p class="calc-note">${tdsNote} <a href="${internalHref('contact.html')}">Confirm the right treatment with Maven</a> before deducting.</p>
+      <div class="calc-split-viz" aria-hidden="true">
+        <div class="calc-split-bar" id="tds-split"><span class="calc-split-a"></span><span class="calc-split-b"></span></div>
+        <div class="calc-split-legend"><span><i class="calc-split-a"></i>Paid to recipient</span><span><i class="calc-split-b"></i>TDS deposited</span></div>
+      </div>
+      <p class="calc-note">${tdsNote}</p>
+      <div class="calc-cta">
+        <div><strong>Want Maven to handle TDS for you?</strong><span>Deductions, monthly deposits and TDS returns, checked against current rates.</span></div>
+        <a class="btn btn-primary btn-sm" href="${internalHref('contact.html')}">Book a free call</a>
+      </div>
     </div>
   </div>`;
 }
@@ -357,25 +383,31 @@ function emiPanel() {
   return `<div class="calc-panel" id="calc-tab-emi" role="tabpanel" aria-labelledby="tab-calc-tab-emi" tabindex="0">
     <div class="calc-simple">
       <h2>Loan EMI Calculator</h2>
-      <p class="calc-desc">Estimate your equal monthly installment for a bank loan. Updates as you type.</p>
+      <p class="calc-desc">Estimate your equal monthly installment for a bank loan.</p>
+      <p class="calc-example" data-calc-example>Showing an example (NPR 20 lakh at 10.5% for 10 years). Type your own figures and the result updates instantly.</p>
       <div class="calc-grid2">
         <div class="form-field">
           <label for="emi-amount">Loan Amount (NPR)</label>
-          <input id="emi-amount" type="number" min="0" inputmode="numeric" placeholder="e.g. 2000000">
+          <input id="emi-amount" type="number" min="0" inputmode="numeric" placeholder="e.g. 2000000" value="2000000">
         </div>
         <div class="form-field">
           <label for="emi-rate">Annual Interest Rate (%)</label>
-          <input id="emi-rate" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 10.5">
+          <input id="emi-rate" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 10.5" value="10.5">
         </div>
         <div class="form-field">
           <label for="emi-years">Loan Tenure (Years)</label>
-          <input id="emi-years" type="number" min="0" step="0.5" inputmode="decimal" placeholder="e.g. 10">
+          <input id="emi-years" type="number" min="0" step="0.5" inputmode="decimal" placeholder="e.g. 10" value="10">
         </div>
       </div>
       <div class="calc-results">
         <div class="calc-result-row total"><span>Monthly EMI</span><strong id="emi-monthly" aria-live="polite">NPR 0</strong></div>
         <div class="calc-result-row"><span>Total Interest Payable</span><strong id="emi-interest">NPR 0</strong></div>
         <div class="calc-result-row"><span>Total Payment (Principal + Interest)</span><strong id="emi-total">NPR 0</strong></div>
+      </div>
+
+      <div class="calc-split-viz" aria-hidden="true">
+        <div class="calc-split-bar" id="emi-split"><span class="calc-split-a"></span><span class="calc-split-b"></span></div>
+        <div class="calc-split-legend"><span><i class="calc-split-a"></i>Principal</span><span><i class="calc-split-b"></i>Interest</span></div>
       </div>
 
       <div class="emi-sched-actions">
@@ -401,7 +433,11 @@ function emiPanel() {
         </div>
       </div>
 
-      <p class="calc-note">Indicative only — actual EMI may differ based on your bank's method, fees, and rate changes. Preparing a bank loan file? <a href="${internalHref('contact.html')}">We prepare project reports and projected financials</a> for loan applications.</p>
+      <p class="calc-note">Indicative only — your bank's method, fees and rate changes can give a different EMI.</p>
+      <div class="calc-cta">
+        <div><strong>Preparing a bank loan file?</strong><span>We prepare project reports and projected financials for loan applications.</span></div>
+        <a class="btn btn-primary btn-sm" href="${internalHref('contact.html')}">Book a free call</a>
+      </div>
     </div>
   </div>`;
 }
@@ -414,13 +450,7 @@ function calculatorHero(h) {
     { iconName: 'trendUp', title: 'Loan EMI', text: 'Model monthly installments and review a full amortization schedule.' },
   ];
 
-  return `<section class="calculators-premium-hero">
-    <picture class="calculators-premium-hero-photo" aria-hidden="true">
-      <source media="(max-width:640px)" srcset="/images/calculators-hero-bg-640w.jpg">
-      <source media="(max-width:960px)" srcset="/images/calculators-hero-bg-960w.jpg">
-      <img src="/images/calculators-hero-bg.jpg" alt="" loading="eager" fetchpriority="high">
-    </picture>
-    <div class="calculators-premium-hero-shade" aria-hidden="true"></div>
+  return `<section class="calculators-premium-hero inner-hero">
     <div class="container calculators-premium-hero-grid">
       <div class="calculators-premium-hero-copy reveal-stagger">
         <p class="eyebrow">${esc(h.eyebrow)}</p>

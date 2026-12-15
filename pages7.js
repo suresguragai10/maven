@@ -103,7 +103,7 @@ function nfrsIfrs() {
   ];
 
   return `
-  <section class="nfrs-hero">
+  <section class="nfrs-hero inner-hero">
     <div class="container nfrs-hero-grid">
       <div class="nfrs-hero-copy page-hero-animate">
         ${eyebrowOnDark(h.eyebrow)}
@@ -420,7 +420,7 @@ function internationalAccounting() {
   const startItems = ((a.startSmall || {}).items || []).slice(0, 6);
 
   return `
-  <section class="intl-accounting-hero">
+  <section class="intl-accounting-hero inner-hero">
     <div class="container intl-accounting-hero-grid">
       <div class="intl-accounting-hero-copy page-hero-animate">
         ${eyebrowOnDark(h.eyebrow)}
@@ -700,7 +700,7 @@ function virtualCfo() {
   ];
 
   return `
-  <section class="vcfo-hero">
+  <section class="vcfo-hero inner-hero">
     <div class="container vcfo-hero-grid">
       <div class="vcfo-hero-copy page-hero-animate">
         ${eyebrowOnDark(h.eyebrow)}
@@ -948,7 +948,7 @@ function resources() {
   ];
 
   return `
-  <section class="resources-premium-hero">
+  <section class="resources-premium-hero inner-hero">
     <div class="container resources-hero-grid">
       <div class="resources-hero-copy page-hero-animate">
         ${eyebrowOnDark(h.eyebrow)}

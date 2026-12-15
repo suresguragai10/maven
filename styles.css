@@ -7220,3 +7220,157 @@ body { background: var(--ivory); font-size: 1.0625rem; }
 .home-quote-grid:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 4px; border-radius: 20px; }
 /* Industries: keep a selected detail clear of the sticky header when scrolled to. */
 [data-industry-detail] { scroll-margin-top: 84px; }
+
+/* ---- Light inner-page heroes (Dec 2026) ----
+   Every inner page hero carries .inner-hero next to its own class. These rules
+   swap the dark photo treatment for the warm light one used on the home page,
+   widen the headline measure (no more 5-line titles) and shorten heroes on phones.
+   The page-specific layout (grid, side panel content) is untouched. */
+section.inner-hero {
+  background: var(--ivory);
+  background-image:
+    radial-gradient(55% 75% at 92% 10%, rgba(199,154,62,.15), transparent 62%),
+    radial-gradient(45% 60% at 0% 100%, rgba(22,58,99,.06), transparent 60%);
+  color: var(--ink);
+  border-bottom: 1px solid var(--border);
+}
+section.inner-hero::before,
+section.inner-hero::after {
+  display: block;
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: auto; height: auto;
+  border: 0; border-radius: 0; box-shadow: none; opacity: 1;
+  background:
+    linear-gradient(rgba(23,35,58,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(23,35,58,.04) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: linear-gradient(90deg, transparent 0%, transparent 35%, #000 75%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 35%, #000 75%);
+  pointer-events: none;
+  z-index: 0;
+}
+section.inner-hero::after { display: none; }
+section.inner-hero > .container { position: relative; z-index: 1; min-height: 0; padding-top: 76px; padding-bottom: 80px; }
+section.inner-hero.page-hero > .container { padding-top: 56px; padding-bottom: 56px; }
+section.inner-hero h1 {
+  max-width: 19ch;
+  color: var(--navy-950);
+  font-size: clamp(2.35rem, 4.1vw, 3.7rem);
+  line-height: 1.06;
+  letter-spacing: -.03em;
+}
+section.inner-hero .eyebrow,
+section.inner-hero .eyebrow--on-dark { color: var(--gold-700); }
+section.inner-hero :is(p, li, small, span, dd, dt, label):not(.btn *):not(.eyebrow):not(.panel-label):not(.badge) { color: var(--ink-soft); }
+section.inner-hero :is(h2, h3, strong, b) { color: var(--navy-950); }
+section.inner-hero [class*="assurances"] span { color: var(--navy-800); }
+section.inner-hero .stamp, section.inner-hero [class*="assurances"] .ic { color: var(--gold-600); }
+section.inner-hero .panel-label { color: var(--gold-700); }
+section.inner-hero :is(.btn-ghost-light, .btn-outline--on-dark, .btn-outline) {
+  background: #fff; border-color: var(--navy-800); color: var(--navy-900);
+}
+section.inner-hero :is(.btn-ghost-light, .btn-outline--on-dark, .btn-outline):hover { background: var(--navy-900); border-color: var(--navy-900); color: #fff; }
+/* Side panels: dark glass → white card */
+section.inner-hero > .container > aside {
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: 0 40px 80px -42px rgba(23,35,58,.36), 0 2px 6px rgba(23,35,58,.05);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  overflow: hidden;
+}
+section.inner-hero aside * { border-color: var(--border); }
+section.inner-hero aside h2 { max-width: 24ch; font-size: clamp(1.35rem, 1.8vw, 1.7rem); line-height: 1.18; }
+section.inner-hero aside :is(li, a, div) { background-color: transparent; box-shadow: none; }
+section.inner-hero aside a { color: inherit; }
+section.inner-hero aside :is([class*="number"], [class*="index"], [class*="arrow"]) { color: var(--gold-700); }
+section.inner-hero aside [class*="foot"] { background: var(--mist); }
+@media (hover: hover) and (pointer: fine) {
+  section.inner-hero aside a:hover { background: var(--ivory); }
+}
+/* Breadcrumb sitting above a light hero */
+.breadcrumb-nav + section.inner-hero, .breadcrumb-nav + style + section.inner-hero { border-top: 0; }
+
+@media (max-width: 860px) {
+  section.inner-hero > .container { padding-top: 48px; padding-bottom: 52px; gap: 34px; }
+  section.inner-hero h1 { max-width: 22ch; }
+}
+@media (max-width: 680px) {
+  section.inner-hero { background-image: radial-gradient(80% 50% at 100% 0%, rgba(199,154,62,.16), transparent 62%); }
+  section.inner-hero::before { display: none; }
+  section.inner-hero > .container { padding-top: 34px; padding-bottom: 38px; }
+  section.inner-hero h1 { max-width: none; font-size: clamp(2rem, 8.6vw, 2.45rem); line-height: 1.1; }
+  section.inner-hero [class*="hero-sub"] { font-size: 1rem; margin-top: 14px; }
+  section.inner-hero [class*="hero-actions"] { margin-top: 22px; }
+  section.inner-hero [class*="assurances"] { margin-top: 20px; }
+  /* The side panel repeats what the page says below it; on phones get to the content. */
+  section.inner-hero > .container > aside { display: none; }
+}
+section.inner-hero aside [class*="foot"],
+section.inner-hero aside [class*="foot"] * { color: var(--ink-soft); }
+section.inner-hero [class*="-photo"], section.inner-hero [class*="-shade"] { display: none; }
+
+/* ---- Wider heading measure (Dec 2026) ----
+   Page styles set section headings to 11-15ch, which at display sizes broke
+   them into 4-6 short lines. One site-wide ceiling keeps them to 2-3 lines;
+   narrow columns still constrain them naturally. !important is deliberate:
+   it replaces ~40 page-specific max-width values in one place. */
+main h2 { max-width: 24ch !important; text-wrap: balance; }
+main h1 { text-wrap: balance; }
+
+/* ---- Calculator upgrades (Dec 2026): example note, split bar, CTA ---- */
+.calc-example {
+  display: flex; align-items: center; gap: 8px;
+  margin: 0 0 16px; padding: 9px 13px;
+  border: 1px dashed rgba(199,154,62,.55); border-radius: 10px;
+  background: var(--gold-100, #FBF3E2); color: var(--navy-800);
+  font-size: var(--fs-xs); font-weight: 600; line-height: 1.4;
+}
+.calc-example::before { content: ''; flex: 0 0 8px; height: 8px; border-radius: 50%; background: var(--gold-500); }
+.calc-example[hidden] { display: none; }
+.calc-split-viz { margin: 16px 0 6px; }
+.calc-split-bar {
+  --split-a: 50%;
+  display: flex; height: 12px; border-radius: 999px; overflow: hidden;
+  background: var(--mist-dark);
+}
+.calc-split-bar span { display: block; height: 100%; transition: flex-basis .6s var(--motion-ease, ease); }
+.calc-split-bar .calc-split-a { flex: 0 0 var(--split-a); background: linear-gradient(90deg, var(--navy-800), var(--navy-700)); }
+.calc-split-bar .calc-split-b { flex: 1 1 auto; background: linear-gradient(90deg, var(--gold-500), #D9B565); }
+.calc-split-bar.is-empty span { opacity: .25; }
+.calc-split-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font-size: var(--fs-2xs); color: var(--ink-soft); }
+.calc-split-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.calc-split-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.calc-split-legend i.calc-split-a { background: var(--navy-800); }
+.calc-split-legend i.calc-split-b { background: var(--gold-500); }
+.calc-output .calc-split-viz { margin: 0 0 22px; }
+.calc-output .calc-split-bar { background: rgba(255,255,255,.12); }
+.calc-output .calc-split-bar .calc-split-a { background: linear-gradient(90deg, #D9E4F2, #FFFFFF); }
+.calc-output .calc-split-legend { color: rgba(255,255,255,.72); }
+.calc-output .calc-split-legend i.calc-split-a { background: #fff; }
+.calc-cta {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px 22px; flex-wrap: wrap;
+  margin-top: 20px; padding: 18px 20px;
+  border: 1px solid var(--border); border-radius: 14px; background: var(--ivory);
+}
+.calc-cta strong { display: block; color: var(--navy-950); font-size: var(--fs-sm); }
+.calc-cta span { display: block; margin-top: 3px; color: var(--ink-soft); font-size: var(--fs-xs); line-height: 1.5; }
+.calc-cta--dark { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.16); }
+.calc-cta--dark strong { color: #fff; }
+.calc-cta--dark span { color: rgba(255,255,255,.72); }
+@media (max-width: 680px) {
+  .calc-cta .btn { width: 100%; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calc-split-bar span { transition: none; }
+}
+/* .btn sets display:inline-flex, which beat the hidden attribute (EMI "Export to CSV" showed before the schedule was opened). */
+.btn[hidden] { display: none; }
+/* Home headline on phones: the old 11ch cap broke it into 6 lines. */
+@media (max-width: 680px) {
+  .home-hero.home-hero--light h1 { max-width: none; font-size: clamp(2.1rem, 9vw, 2.6rem); line-height: 1.08; }
+}

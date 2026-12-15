@@ -69,13 +69,7 @@ function usefulLinks() {
   ];
 
   return `
-  <section class="useful-links-premium-hero">
-    <picture class="useful-links-premium-hero-photo" aria-hidden="true">
-      <source media="(max-width: 767px)" srcset="/images/useful-links-hero-bg-640w.jpg">
-      <source media="(max-width: 1279px)" srcset="/images/useful-links-hero-bg-960w.jpg">
-      <img src="/images/useful-links-hero-bg.jpg" alt="" decoding="async">
-    </picture>
-    <div class="useful-links-premium-hero-shade" aria-hidden="true"></div>
+  <section class="useful-links-premium-hero inner-hero">
     <div class="container useful-links-hero-grid">
       <div class="useful-links-hero-copy page-hero-animate">
         ${eyebrowOnDark(h.eyebrow)}

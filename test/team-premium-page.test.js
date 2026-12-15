@@ -58,11 +58,11 @@ test('Team page makes working standards and professional process visible', () =>
   assert.match(pages, /about\.html/);
 });
 
-test('Team hero uses responsive image tiers aligned with the build preload strategy', () => {
+test('Team hero uses the shared light treatment with no photo preload', () => {
   assert.match(css, /team-hero-bg-640w\.jpg/);
   assert.match(css, /team-hero-bg-960w\.jpg/);
   assert.match(css, /@media \(min-width:1280px\)[\s\S]*?\.team-premium-hero/);
-  assert.match(build, /file: 'team\.html'[\s\S]*?heroImage: '\/images\/team-hero-bg\.jpg'/);
+  assert.doesNotMatch(build.match(/file: 'team\.html'[\s\S]*?\n  \},/)[0], /heroImage:/); // light hero: no photo to preload
 });
 
 test('Team page has dedicated mobile composition and reduced-motion handling', () => {

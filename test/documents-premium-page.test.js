@@ -60,8 +60,8 @@ test('Documents SEO reflects practical checklists and secure-sharing guidance', 
 });
 
 test('Documents premium layout uses responsive hero variants and avoids viewport hacks', () => {
-  assert.match(pages, /documents-needed-hero-bg-640w\.jpg/);
-  assert.match(pages, /documents-needed-hero-bg-960w\.jpg/);
+  assert.doesNotMatch(pages, /documents-needed-hero-bg-640w\.jpg/); // light hero: photo removed
+  assert.doesNotMatch(pages, /documents-needed-hero-bg-960w\.jpg/); // light hero: photo removed
   assert.match(css, /\.documents-premium-hero/);
   assert.match(css, /\.documents-checklist-accordion/);
   assert.match(css, /\.documents-security-section/);

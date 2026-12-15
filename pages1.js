@@ -398,7 +398,7 @@ function about() {
   ];
 
   return `
-  <section class="about-hero-premium">
+  <section class="about-hero-premium inner-hero">
     <div class="container about-hero-grid">
       <div class="about-hero-copy">
         ${eyebrowOnDark(h.eyebrow)}

@@ -64,8 +64,8 @@ test('FAQ SEO and CMS guidance reflect the new grouped help-center presentation'
 });
 
 test('FAQ premium layout has responsive and reduced-motion treatment without viewport hacks', () => {
-  assert.match(pages, /faq-hero-bg-640w\.jpg/);
-  assert.match(pages, /faq-hero-bg-960w\.jpg/);
+  assert.doesNotMatch(pages, /faq-hero-bg-640w\.jpg/); // light hero: photo removed
+  assert.doesNotMatch(pages, /faq-hero-bg-960w\.jpg/); // light hero: photo removed
   assert.match(css, /\.faq-premium-hero/);
   assert.match(css, /\.faq-library-layout/);
   assert.match(css, /\.faq-related-grid/);

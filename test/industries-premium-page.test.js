@@ -46,12 +46,12 @@ test('Industries page makes consistent finance discipline and professional bound
   assert.match(pages, /appropriately authorized independent professionals/);
 });
 
-test('Industries hero uses responsive image tiers aligned with preload strategy and updated SEO', () => {
+test('Industries hero uses the shared light treatment with no photo preload and updated SEO', () => {
   assert.match(css, /industries-hero-bg-640w\.jpg/);
   assert.match(css, /industries-hero-bg-960w\.jpg/);
   assert.match(css, /@media \(min-width: 1280px\)[\s\S]*?\.industries-hero-premium/);
   assert.match(build, /file: 'industries\.html'[\s\S]*?Industry-Specific Accounting & Finance Support/);
-  assert.match(build, /heroImage: '\/images\/industries-hero-bg\.jpg'/);
+  assert.doesNotMatch(build.match(/file: 'industries\.html'[\s\S]*?\n  \},/)[0], /heroImage:/); // light hero: no photo to preload
 });
 
 test('Industries page has dedicated mobile composition and no width hacks', () => {

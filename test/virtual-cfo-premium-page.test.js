@@ -39,11 +39,11 @@ test('Virtual CFO page keeps decision responsibility and regulated-advice bounda
   assert.doesNotMatch(pages, /guaranteed growth|guaranteed savings|24\/7|overseas office|global office network/i);
 });
 
-test('Virtual CFO hero uses responsive reporting image tiers aligned with preload strategy', () => {
+test('Virtual CFO hero uses the shared light treatment with no photo preload', () => {
   assert.match(css, /card-reporting-640w\.jpg/);
   assert.match(css, /card-reporting-960w\.jpg/);
   assert.match(css, /@media \(min-width:1280px\)[\s\S]*?\.vcfo-hero/);
-  assert.match(build, /file: 'virtual-cfo\.html'[\s\S]*?heroImage: '\/images\/card-reporting\.jpg'/);
+  assert.doesNotMatch(build.match(/file: 'virtual-cfo\.html'[\s\S]*?\n  \},/)[0], /heroImage:/); // light hero: no photo to preload
 });
 
 test('Virtual CFO page has dedicated mobile composition and no viewport-width hacks', () => {

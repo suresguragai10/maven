@@ -66,11 +66,11 @@ test('Outsourced Accounting page has an intentional growth path and editable FAQ
   assert.match(admin, /Page FAQs/);
 });
 
-test('Outsourced Accounting hero uses responsive image tiers aligned with preload strategy', () => {
+test('Outsourced Accounting hero uses the shared light treatment with no photo preload', () => {
   assert.match(css, /outsourced-accounting-hero-bg-640w\.jpg/);
   assert.match(css, /outsourced-accounting-hero-bg-960w\.jpg/);
   assert.match(css, /@media \(min-width:1280px\)[\s\S]*?\.outsourced-nepal-hero/);
-  assert.match(build, /file: 'outsourced-accounting\.html'[\s\S]*?heroImage: '\/images\/outsourced-accounting-hero-bg\.jpg'/);
+  assert.doesNotMatch(build.match(/file: 'outsourced-accounting\.html'[\s\S]*?\n  \},/)[0], /heroImage:/); // light hero: no photo to preload
 });
 
 test('Outsourced Accounting page has dedicated mobile composition and reduced-motion handling', () => {

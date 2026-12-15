@@ -91,37 +91,27 @@ const pages = [
     // phrase rather than turning the title into a keyword list.
     title: `Finance, Tax, Accounting & Outsourcing | ${data.brand.shortName} Nepal`,
     description: `Kathmandu-based finance, tax and accounting support for businesses in Nepal, plus outsourced bookkeeping and reporting for international teams.`,
-    // Task 18: measured (real Playwright + CDP run, throttled mobile) that
-    // this hero photo is the actual LCP element on every page it appears
-    // on -- see docs/PERFORMANCE_AUDIT.md. heroImage triggers a matching
-    // <link rel=preload> in layout.js so the browser starts fetching it
-    // immediately instead of only discovering it once the CSS is parsed.
-    heroImage: '/images/hero-bg.jpg',
   },
   {
     file: 'about.html', activeKey: 'about', bodyHtml: about(),
     title: 'About Maven Consultancy | Finance & Accounting Team in Kathmandu',
     description: 'Learn how Maven Consultancy works: Kathmandu-based accounting, tax, compliance, reporting and outsourced finance support for Nepal and international teams.',
-    heroImage: '/images/about-hero-bg.jpg',
   },
   {
     file: 'services.html', activeKey: 'services', bodyHtml: services(),
     title: 'Finance, Tax, Accounting & Advisory Services | Maven Consultancy Nepal',
     description: 'Connected finance services for growing businesses: registration, tax, payroll, outsourced accounting, reporting, advisory, NFRS/IFRS support, and remote international finance delivery.',
-    heroImage: '/images/services-hero-bg.jpg',
   },
   {
     file: 'outsourced-accounting.html', activeKey: 'outsourced-accounting', bodyHtml: outsourcedAccounting(),
     title: 'Outsourced Accounting Services in Nepal | Maven Consultancy',
     description: 'Monthly bookkeeping, reconciliations, VAT/TDS and payroll coordination, and management reporting for growing Nepal businesses that need an outsourced finance function.',
     breadcrumbs: [HOME_CRUMB, SERVICES_CRUMB, { label: 'Outsourced Accounting', href: 'outsourced-accounting.html' }],
-    heroImage: '/images/outsourced-accounting-hero-bg.jpg',
   },
   {
     file: 'global-outsourcing.html', activeKey: 'global-outsourcing', bodyHtml: globalOutsourcing(),
     title: 'Finance & Accounting Outsourcing from Nepal | Maven Consultancy',
     description: 'Kathmandu-based remote accounting, reconciliation, month-end reporting and Virtual CFO support for international businesses and accounting firms.',
-    heroImage: '/images/global-outsourcing-hero-bg.jpg',
   },
   {
     // Task 12 (following the Task 10 finding in docs/SEO_INTENT_MAP.md §3):
@@ -136,68 +126,58 @@ const pages = [
     title: 'International Bookkeeping & Reconciliation Services | Maven Consultancy',
     description: 'Kathmandu-based remote bookkeeping, reconciliation, month-end and monthly reporting support for international businesses and accounting firms.',
     breadcrumbs: [HOME_CRUMB, INTERNATIONAL_CRUMB, { label: 'International Accounting', href: 'international-accounting.html' }],
-    heroImage: '/images/global-outsourcing-hero-bg.jpg', // shared with the hub page -- deliberate, see internationalAccounting()
   },
   {
     file: 'virtual-cfo.html', activeKey: 'virtual-cfo', bodyHtml: virtualCfo(),
     title: 'Virtual CFO & Management Reporting | Maven Consultancy',
     description: 'Virtual CFO and management reporting from Kathmandu: monthly reporting, cash-flow forecasting, budgets, KPIs and scenario support for growing businesses in Nepal and internationally.',
     breadcrumbs: [HOME_CRUMB, INTERNATIONAL_CRUMB, { label: 'Virtual CFO', href: 'virtual-cfo.html' }],
-    heroImage: '/images/card-reporting.jpg',
   },
   {
     file: 'nfrs-ifrs.html', activeKey: 'nfrs-ifrs', bodyHtml: nfrsIfrs(),
     title: 'NFRS / IFRS Implementation & Financial Reporting | Maven Consultancy',
     description: 'NFRS / IFRS implementation and financial reporting support in Nepal: readiness assessment, transition schedules, technical accounting, financial statement preparation and year-end coordination.',
     breadcrumbs: [HOME_CRUMB, SERVICES_CRUMB, { label: 'NFRS / IFRS Implementation', href: 'nfrs-ifrs.html' }],
-    heroImage: '/images/card-reporting.jpg',
   },
   {
     file: 'packages.html', activeKey: 'packages', bodyHtml: packages(),
     title: 'Accounting Support Packages & Custom Quotes | Maven Consultancy Nepal',
     description: 'Three flexible starting points for setup, recurring compliance, and growth-stage finance support in Nepal, with custom quotes based on scope, volume, records, reporting needs, and timing.',
     breadcrumbs: [HOME_CRUMB, SERVICES_CRUMB, { label: 'Packages', href: 'packages.html' }],
-    heroImage: '/images/packages-hero-bg.jpg',
   },
   {
     file: 'documents-needed.html', activeKey: 'documents-needed', bodyHtml: documentsNeeded(),
     title: 'Business & Accounting Document Checklists Nepal | Maven Consultancy',
     description: 'Practical document checklists for company registration, PAN/VAT, monthly accounting, tax or return support, and project or loan reporting in Nepal, with secure-sharing guidance.',
     breadcrumbs: [HOME_CRUMB, RESOURCES_CRUMB, { label: 'Documents Checklist', href: 'documents-needed.html' }],
-    heroImage: '/images/documents-needed-hero-bg.jpg',
   },
   {
     file: 'industries.html', activeKey: 'industries', bodyHtml: industries(),
     title: 'Industry-Specific Accounting & Finance Support | Maven Consultancy Nepal',
     description: 'Industry-aware accounting, tax, payroll and reporting support for startups, SMEs, traders, restaurants, construction, NGOs, online businesses and more across Nepal.',
-    heroImage: '/images/industries-hero-bg.jpg',
   },
   {
     file: 'resources.html', activeKey: 'resources', bodyHtml: resources(),
     title: 'Finance, Tax & Accounting Resources Nepal | Maven Consultancy',
     description: 'Practical finance, tax and accounting resources for Nepal businesses: document checklists, indicative calculators, official portals and Maven service FAQs.',
-    // No heroImage: resources() uses a custom typographic knowledge-hub hero with no photo.
   },
   {
     file: 'useful-links.html', activeKey: 'useful-links', bodyHtml: usefulLinks(),
     title: 'Official Nepal Finance & Compliance Links | Maven Consultancy',
     description: 'Official and institutional Nepal reference links for tax, company registration, social security, banking, accounting, industry and government services.',
     breadcrumbs: [HOME_CRUMB, RESOURCES_CRUMB, { label: 'Useful Links', href: 'useful-links.html' }],
-    heroImage: '/images/useful-links-hero-bg.jpg',
   },
   {
     file: 'calculators.html', activeKey: 'calculators', bodyHtml: calculators(),
     title: 'Financial Calculators Nepal | Income Tax, VAT, TDS & EMI | Maven Consultancy',
     description: 'Planning calculators for Nepal covering salary income tax, VAT, TDS and loan EMI, with transparent assumptions, breakdowns and clear estimate-only guidance.',
     breadcrumbs: [HOME_CRUMB, RESOURCES_CRUMB, { label: 'Financial Calculators', href: 'calculators.html' }],
-    heroImage: '/images/calculators-hero-bg.jpg',
   },
   {
     file: 'faq.html', activeKey: 'faq', bodyHtml: faq(), extraHead: faqJsonLd(),
     title: 'Accounting, Tax & Finance FAQ | Maven Consultancy Nepal',
     description: 'Answers about Maven accounting, tax, compliance, pricing, confidentiality, Nepal service coverage, reporting support, and professional boundaries before you engage.',
     breadcrumbs: [HOME_CRUMB, RESOURCES_CRUMB, { label: 'FAQ', href: 'faq.html' }],
-    heroImage: '/images/faq-hero-bg.jpg',
   },
   {
     // Task 13: title/description used to hardcode "New Baneshwor, Kathmandu,
@@ -209,32 +189,27 @@ const pages = [
     file: 'contact.html', activeKey: 'contact', bodyHtml: contact(),
     title: `Contact ${data.brand.shortName} | ${data.brand.addressLine}`,
     description: `Contact ${data.brand.legalName} in ${data.brand.addressLine} about accounting, tax, compliance, reporting, remote accounting, Virtual CFO, or NFRS / IFRS support for Nepal and international teams.`,
-    heroImage: '/images/contact-hero-bg.jpg',
   },
   {
     file: 'team.html', activeKey: 'team', bodyHtml: team(),
     title: 'Our Team | Accounting, Tax & Finance Professionals | Maven Consultancy',
     description: `Meet Maven Consultancy's Kathmandu-based team with experience across accounting, tax, audit, banking, risk, compliance, reporting and business advisory for Nepal and remote international support.`,
     breadcrumbs: [HOME_CRUMB, ABOUT_CRUMB, { label: 'Our Team', href: 'team.html' }],
-    heroImage: '/images/team-hero-bg.jpg',
   },
   {
     file: 'testimonials.html', activeKey: 'testimonials', bodyHtml: testimonials(),
     title: 'Client Testimonials | Accounting & Finance Support | Maven Consultancy',
     description: 'Read published client feedback about Maven Consultancy accounting, tax compliance and financial management support for businesses in Nepal.',
-    // No heroImage: testimonials() uses a custom typographic hero rather than a photographic LCP image.
   },
   {
     file: 'privacy.html', activeKey: 'privacy', bodyHtml: privacy(),
     title: 'Privacy Policy | Maven Consultancy Services Nepal',
     description: 'How Maven Consultancy Services Pvt. Ltd. collects, uses, and protects the information you share through this website.',
-    heroImage: '/images/privacy-hero-bg.jpg',
   },
   {
     file: 'terms.html', activeKey: 'terms', bodyHtml: terms(),
     title: 'Terms of Service | Maven Consultancy Services Nepal',
     description: 'The terms that apply when you use the Maven Consultancy Services Pvt. Ltd. website or engage us for accounting, tax, and compliance services.',
-    heroImage: '/images/privacy-hero-bg.jpg', // shared with the Privacy Policy page -- deliberate, same "legal page" treatment
   },
 ];
 
@@ -289,7 +264,6 @@ for (const p of pages) {
     extraHead: p.extraHead || '',
     noindex,
     breadcrumbs: p.breadcrumbs || null,
-    heroImage: p.heroImage || null,
   });
   outDirs.forEach((d) => fs.writeFileSync(path.join(d, p.file), html, 'utf8'));
   // Blog posts have a real publish date to use as <lastmod>. Everything else

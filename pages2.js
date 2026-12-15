@@ -16,7 +16,7 @@ const SERVICE_DEEP_LINKS = {
 };
 
 function servicesHero(h, groups) {
-  return `<section class="services-hero">
+  return `<section class="services-hero inner-hero">
     <div class="container services-hero-grid">
       <div class="services-hero-copy reveal-stagger">
         ${eyebrowOnDark(h.eyebrow)}
@@ -284,7 +284,7 @@ function outsourcedNepalHero(h) {
     },
   ];
 
-  return `<section class="outsourced-nepal-hero">
+  return `<section class="outsourced-nepal-hero inner-hero">
     <div class="container outsourced-nepal-hero-grid">
       <div class="outsourced-nepal-hero-copy reveal-stagger">
         ${eyebrowOnDark(h.eyebrow)}
@@ -561,7 +561,7 @@ function outsourcedAccounting() {
 }
 
 function globalHubHero(h) {
-  return `<section class="global-hub-hero">
+  return `<section class="global-hub-hero inner-hero">
     <div class="container global-hub-hero-grid">
       <div class="global-hub-hero-copy reveal-stagger">
         ${eyebrowOnDark(h.eyebrow)}
@@ -864,13 +864,7 @@ function packagesHero(h) {
     ['Timing & urgency', 'Deadline pressure, catch-up work, or other time-sensitive requirements.'],
   ];
 
-  return `<section class="packages-premium-hero">
-    <picture class="packages-premium-hero-photo" aria-hidden="true">
-      <source media="(max-width: 767px)" srcset="/images/packages-hero-bg-640w.jpg">
-      <source media="(max-width: 1279px)" srcset="/images/packages-hero-bg-960w.jpg">
-      <img src="/images/packages-hero-bg.jpg" alt="" decoding="async">
-    </picture>
-    <div class="packages-premium-hero-shade" aria-hidden="true"></div>
+  return `<section class="packages-premium-hero inner-hero">
     <div class="container packages-premium-hero-grid">
       <div class="packages-premium-hero-copy reveal-stagger">
         ${eyebrowOnDark(h.eyebrow)}

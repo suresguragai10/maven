@@ -740,14 +740,72 @@
   // result elements whenever a calculator recomputes a genuinely new
   // value -- skipped when the text is unchanged (e.g. re-typing the same
   // digit) so it never fires on every keystroke regardless of outcome.
+  //
+  // NPR amounts also count from the old value to the new one (~420ms,
+  // skipped under reduced motion). aria-busy is set while counting so a
+  // live region announces only the final figure, not every frame.
+  var calcReduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var parseNPR = function (t) {
+    var m = /^NPR ([\d,]+)$/.exec(t || '');
+    return m ? parseInt(m[1].replace(/,/g, ''), 10) : null;
+  };
+  var countTo = function (el, text) {
+    var from = parseNPR(el.textContent);
+    var to = parseNPR(text);
+    if (calcReduceMotion || from === null || to === null || !window.requestAnimationFrame) {
+      el.textContent = text;
+      return;
+    }
+    var token = {};
+    var start = null;
+    el._calcCount = token;
+    el.setAttribute('aria-busy', 'true');
+    var step = function (ts) {
+      if (el._calcCount !== token) return;
+      if (start === null) start = ts;
+      var p = Math.min(1, (ts - start) / 420);
+      var eased = 1 - Math.pow(1 - p, 3);
+      if (p < 1) {
+        el.textContent = 'NPR ' + Math.round(from + (to - from) * eased).toLocaleString('en-IN');
+        window.requestAnimationFrame(step);
+      } else {
+        el.textContent = text;
+        el.removeAttribute('aria-busy');
+      }
+    };
+    window.requestAnimationFrame(step);
+  };
   var setText = function (id, text) {
     var el = document.getElementById(id);
-    if (!el || el.textContent === text) return;
-    el.textContent = text;
+    if (!el) return;
+    var current = el._calcValue != null ? el._calcValue : el.textContent;
+    if (current === text) return;
+    el._calcValue = text;
+    countTo(el, text);
     el.classList.remove('calc-pulse');
     void el.offsetWidth;
     el.classList.add('calc-pulse');
   };
+  // Two-part bar under a result (take-home vs tax, principal vs interest...).
+  // Decorative: the same figures are in the result rows as text.
+  var setSplit = function (id, a, b) {
+    var bar = document.getElementById(id);
+    if (!bar) return;
+    var total = a + b;
+    var pa = total > 0 ? (a / total) * 100 : 50;
+    bar.style.setProperty('--split-a', pa.toFixed(2) + '%');
+    bar.classList.toggle('is-empty', !(total > 0));
+  };
+  // "Showing an example" notes disappear once the visitor edits that calculator.
+  document.querySelectorAll('[data-calc-example]').forEach(function (note) {
+    var panel = note.closest('.calc-panel');
+    if (!panel) return;
+    var hide = function () {
+      note.hidden = true;
+      panel.removeEventListener('input', hide);
+    };
+    panel.addEventListener('input', hide);
+  });
   // Wire a segmented-control group: buttons inside get .active on click, then cb(value).
   var wireSeg = function (segId, attr, cb) {
     var seg = document.getElementById(segId);
@@ -891,6 +949,7 @@
       setText('tax-out-effective', taxable > 0 ? ((finalTax / taxable) * 100).toFixed(2) + '%' : '0%');
       setText('tax-out-net', fmtNPR(gross - finalTax));
       setText('tax-out-disclaimer', table.disclaimer);
+      setSplit('tax-split', gross - finalTax, finalTax);
 
       var tbody = document.getElementById('tax-out-slabs');
       if (tbody) {
@@ -925,6 +984,7 @@
       setText('vat-base', fmtNPR(result.base));
       setText('vat-tax', fmtNPR(result.vat));
       setText('vat-total', fmtNPR(result.total));
+      setSplit('vat-split', result.base, result.vat);
     };
     wireSeg('vat-mode-seg', 'data-mode', function (v) { vatMode = v; recalcVat(); });
     liveInputs(['vat-amount'], recalcVat);
@@ -942,6 +1002,7 @@
       setText('tds-rate', rate + '%');
       setText('tds-tax', fmtNPR(tds));
       setText('tds-net', fmtNPR(amt - tds));
+      setSplit('tds-split', amt - tds, tds);
     };
     liveInputs(['tds-type', 'tds-amount'], recalcTds);
     recalcTds();
@@ -1010,6 +1071,7 @@
 
       if (!valid) {
         setText('emi-monthly', 'NPR 0'); setText('emi-interest', 'NPR 0'); setText('emi-total', 'NPR 0');
+        setSplit('emi-split', 0, 0);
         emiSchedule = null; emiLastInputs = null;
         if (toggleBtn) { toggleBtn.disabled = true; toggleBtn.setAttribute('aria-expanded', 'false'); }
         if (exportBtn) { exportBtn.hidden = true; }
@@ -1026,6 +1088,7 @@
       setText('emi-monthly', fmtNPR(emi));
       setText('emi-interest', fmtNPR(total - P));
       setText('emi-total', fmtNPR(total));
+      setSplit('emi-split', P, total - P);
 
       if (toggleBtn) toggleBtn.disabled = false;
       // If the schedule is already open, refresh it live as inputs change.

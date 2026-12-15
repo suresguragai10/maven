@@ -501,14 +501,12 @@ test('favicon is referenced and the referenced file, plus the root favicon.ico f
 // original tiers scripts/generate-responsive-images.js generates) so the
 // browser doesn't preload a bigger file than the viewport will actually
 // use -- see the heroPreloadTag comment in layout.js.
-test('every page with a hero photo (per build.js heroImage) gets matching high-priority preload hints for all 3 responsive tiers, and every referenced file exists', () => {
+test('every page with a hero photo (per build.js heroImage, currently none) gets matching high-priority preload hints for all 3 responsive tiers, and every referenced file exists', () => {
   const indexablePages = listTopLevelHtmlFiles().filter((f) => !HIDDEN_FILES.includes(f) && !SYSTEM_FILES.includes(f));
-  const PAGES_WITH_HERO_PHOTO = new Set([
-    'index.html', 'about.html', 'services.html', 'outsourced-accounting.html', 'global-outsourcing.html',
-    'international-accounting.html', 'virtual-cfo.html', 'nfrs-ifrs.html', 'packages.html',
-    'documents-needed.html', 'industries.html', 'useful-links.html', 'calculators.html', 'faq.html',
-    'contact.html', 'team.html', 'privacy.html', 'terms.html',
-  ]);
+  // Dec 2026 light redesign: every hero is now typographic on a light
+  // background (styles.css section.inner-hero), so no page has a hero photo
+  // to preload. The mechanism stays in layout.js for any future photo hero.
+  const PAGES_WITH_HERO_PHOTO = new Set([]);
   indexablePages.forEach((file) => {
     const html = readDist(file);
     const matches = [...html.matchAll(/<link rel="preload" as="image" href="([^"]+)" media="[^"]+" fetchpriority="high">/g)];

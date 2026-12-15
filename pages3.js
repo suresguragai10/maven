@@ -29,13 +29,7 @@ function documentsNeeded() {
   })).join('');
 
   return `
-  <section class="documents-premium-hero">
-    <picture class="documents-premium-hero-photo" aria-hidden="true">
-      <source media="(max-width: 767px)" srcset="/images/documents-needed-hero-bg-640w.jpg">
-      <source media="(max-width: 1279px)" srcset="/images/documents-needed-hero-bg-960w.jpg">
-      <img src="/images/documents-needed-hero-bg.jpg" alt="" decoding="async">
-    </picture>
-    <div class="documents-premium-hero-shade" aria-hidden="true"></div>
+  <section class="documents-premium-hero inner-hero">
     <div class="container documents-premium-hero-grid">
       <div class="documents-premium-hero-copy reveal-stagger">
         ${eyebrowOnDark(h.eyebrow)}
@@ -181,7 +175,7 @@ function industries() {
   ];
 
   return `
-  <section class="industries-hero-premium">
+  <section class="industries-hero-premium inner-hero">
     <div class="container industries-hero-grid">
       <div class="industries-hero-copy page-hero-animate">
         ${eyebrowOnDark(h.eyebrow)}
@@ -373,13 +367,7 @@ function faq() {
   ];
 
   return `
-  <section class="faq-premium-hero">
-    <picture class="faq-premium-hero-photo" aria-hidden="true">
-      <source media="(max-width: 767px)" srcset="/images/faq-hero-bg-640w.jpg">
-      <source media="(max-width: 1279px)" srcset="/images/faq-hero-bg-960w.jpg">
-      <img src="/images/faq-hero-bg.jpg" alt="" decoding="async">
-    </picture>
-    <div class="faq-premium-hero-shade" aria-hidden="true"></div>
+  <section class="faq-premium-hero inner-hero">
     <div class="container faq-premium-hero-grid">
       <div class="faq-premium-hero-copy reveal-stagger">
         ${eyebrowOnDark(h.eyebrow)}
@@ -489,7 +477,7 @@ function contact() {
   ];
 
   return `
-  <section class="contact-hero-premium">
+  <section class="contact-hero-premium inner-hero">
     <div class="container contact-hero-grid">
       <div class="contact-hero-copy">
         ${eyebrowOnDark(h.eyebrow)}

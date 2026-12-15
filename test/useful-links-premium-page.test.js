@@ -23,10 +23,10 @@ test('Useful Links keeps the approved CMS-managed external source list intact', 
   assert.match(yaml, /name: Nepal Government National Portal/);
 });
 
-test('Useful Links hero is a dedicated premium reference desk with responsive photography', () => {
+test('Useful Links hero is a dedicated premium reference desk on the shared light hero', () => {
   assert.match(pages, /useful-links-premium-hero/);
-  assert.match(pages, /useful-links-hero-bg-640w\.jpg/);
-  assert.match(pages, /useful-links-hero-bg-960w\.jpg/);
+  assert.doesNotMatch(pages, /useful-links-hero-bg-640w\.jpg/); // light hero: photo removed
+  assert.doesNotMatch(pages, /useful-links-hero-bg-960w\.jpg/); // light hero: photo removed
   assert.match(pages, /Reference Desk/);
   assert.match(pages, /Browse Official References/);
   assert.match(pages, /Back to Resource Hub/);

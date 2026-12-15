@@ -89,7 +89,7 @@ function pageHero(kicker, title, sub, bgImage) {
       @media (min-width:1280px){.page-hero--photo{background-image:${gradient},url('${esc(bgImage)}')}}
     </style>`
     : '';
-  return `${responsiveStyle}<section class="page-hero${bgImage ? ' page-hero--photo' : ''}">
+  return `${responsiveStyle}<section class="page-hero inner-hero${bgImage ? ' page-hero--photo' : ''}">
     <div class="container">
       ${eyebrowOnDark(kicker)}
       <h1>${esc(title)}</h1>

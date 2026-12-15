@@ -43,11 +43,11 @@ test('Contact page coordinates form, WhatsApp, live chat and Kathmandu office', 
   assert.match(pages, /contact-map/);
 });
 
-test('Contact hero uses responsive image tiers aligned with preload strategy', () => {
+test('Contact hero uses the shared light treatment with no photo preload', () => {
   assert.match(css, /contact-hero-bg-640w\.jpg/);
   assert.match(css, /contact-hero-bg-960w\.jpg/);
   assert.match(css, /@media \(min-width:1280px\)[\s\S]*?\.contact-hero-premium/);
-  assert.match(build, /file: 'contact\.html'[\s\S]*?heroImage: '\/images\/contact-hero-bg\.jpg'/);
+  assert.doesNotMatch(build.match(/file: 'contact\.html'[\s\S]*?\n  \},/)[0], /heroImage:/); // light hero: no photo to preload
 });
 
 test('Contact page has dedicated mobile composition and no width hacks', () => {

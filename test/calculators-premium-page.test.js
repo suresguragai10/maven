@@ -78,8 +78,8 @@ test('Calculator SEO uses durable planning language instead of hard-coded statut
 
 test('Premium calculator layout is responsive and keeps reduced-motion handling without viewport hacks', () => {
   assert.match(pages, /\.calculators-premium-hero/);
-  assert.match(pages, /calculators-hero-bg-640w\.jpg/);
-  assert.match(pages, /calculators-hero-bg-960w\.jpg/);
+  assert.doesNotMatch(pages, /calculators-hero-bg-640w\.jpg/); // light hero: photo removed
+  assert.doesNotMatch(pages, /calculators-hero-bg-960w\.jpg/); // light hero: photo removed
   assert.match(pages, /@media\(max-width:720px\)/);
   assert.match(pages, /@media\(prefers-reduced-motion:reduce\)/);
   assert.doesNotMatch(pages, /\.calculators-[^\n{]+\{[^}]*width:\s*100vw/);
