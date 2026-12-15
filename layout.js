@@ -75,11 +75,11 @@ function renderMobileNav(activeKey) {
 }
 
 function renderHeader(activeKey) {
-  return `<div class="topbar">
+  return `<div class="topbar" role="region" aria-label="Contact details">
     <div class="container topbar-inner">
       <div class="topbar-links">
-        <span class="topbar-item">${icon('phone')} ${esc(data.brand.mobile)}</span>
-        <span class="topbar-item">${icon('mail')} ${esc(data.brand.email)}</span>
+        <a class="topbar-item" href="tel:${esc(data.brand.mobile.replace(/[^\d+]/g, ''))}">${icon('phone')} ${esc(data.brand.mobile)}</a>
+        <a class="topbar-item" href="mailto:${esc(data.brand.email)}">${icon('mail')} ${esc(data.brand.email)}</a>
         <span class="topbar-item">${icon('mapPin')} ${esc(data.brand.addressLine)}</span>
       </div>
       <a class="topbar-whatsapp" href="${data.whatsappHref('Hello Maven, I would like to ask about your services.')}" target="_blank" rel="noopener">${icon('whatsapp')} Chat on WhatsApp</a>
@@ -202,7 +202,7 @@ function renderFooter() {
   </footer>
   <button type="button" class="icon-btn back-to-top" aria-label="Back to top">${icon('arrowUp')}</button>
   <div class="cookie-notice" id="cookie-notice" role="region" aria-label="Cookie notice">
-    <p>This site uses third-party services including Google Fonts, Formspree, Google Maps, and Tawk.to live chat. Tawk.to may use cookies or browser storage to operate the chat. See our <a href="${internalHref('privacy.html')}">Privacy Policy</a> for details.</p>
+    <p>We use Google Fonts, Formspree, Google Maps and Tawk.to live chat. The chat may use cookies or browser storage. <a href="${internalHref('privacy.html')}">Privacy Policy</a></p>
     <button type="button" class="btn btn-primary btn-sm" id="cookie-notice-accept">Got it</button>
   </div>`;
 }

@@ -85,6 +85,13 @@ Image slots use `object-fit: cover` over a flexible-height container, not a fixe
 - All important content is visible by default. The reveal CSS is enabled only after observer construction succeeds; initialization failure must fail open.
 - Reduced-motion users skip the reveal wait entirely; CSS and JavaScript both respect `prefers-reduced-motion`.
 - Micro-interactions belong on real controls (buttons, links, disclosure toggles) and remain small enough not to change layout.
+- December 2026 refresh (end of `styles.css`, "Premium motion & usability refresh"):
+  - Home hero: the copy staggers in, the finance panel follows about 320ms later, a short gold rule draws under the headline, and the hero's gold glow drifts slowly (18s alternate, background-position only, so nothing moves on screen).
+  - A 3px gold reading-progress bar (`.scroll-progress`) is created by `client.js`, is `aria-hidden`, and appears only on pages that are long enough to need it.
+  - Primary buttons get a single light sweep on hover (fine pointers only), and desktop nav links get a gold underline for hover and the current page.
+  - The cookie notice is compact, slides up after 1.2s and slides out when dismissed.
+  - The stat count-up treats four-digit years as years: it rolls up through the last 12 years (2010 → 2022) instead of counting from 0.
+  - Every one of these effects is turned off under `prefers-reduced-motion`.
 
 ## Footer and responsive rules
 

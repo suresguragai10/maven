@@ -106,6 +106,30 @@
     onScrollHeader();
   }
 
+  // ---- Reading progress ----
+  // A thin gold bar under the header shows how far down a long page the
+  // visitor is. Purely decorative (aria-hidden), created by JS so no-JS
+  // visitors simply never see it, and skipped on short pages.
+  (function () {
+    var bar = document.createElement('div');
+    bar.className = 'scroll-progress';
+    bar.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(bar);
+    var frame = null;
+    var update = function () {
+      frame = null;
+      var doc = document.documentElement;
+      var max = doc.scrollHeight - window.innerHeight;
+      var ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      bar.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
+      bar.classList.toggle('is-active', max > window.innerHeight * 0.6 && window.scrollY > 4);
+    };
+    var queue = function () { if (frame == null) frame = window.requestAnimationFrame(update); };
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    update();
+  })();
+
   // ---- Back to top ----
   var backToTop = document.querySelector('.back-to-top');
   if (backToTop) {
@@ -138,7 +162,13 @@
       var cookieNoticeAccept = document.getElementById('cookie-notice-accept');
       if (cookieNoticeAccept) {
         cookieNoticeAccept.addEventListener('click', function () {
-          cookieNotice.hidden = true;
+          // Short slide-out before hiding; reduced-motion hides at once.
+          if (!motionReduced()) {
+            cookieNotice.classList.add('is-leaving');
+            setTimeout(function () { cookieNotice.hidden = true; }, 220);
+          } else {
+            cookieNotice.hidden = true;
+          }
           try { window.localStorage.setItem(COOKIE_NOTICE_KEY, '1'); } catch (e) {}
         });
       }
@@ -422,13 +452,17 @@
       var match = /^(\d+)/.exec(final);
       if (!match) return; // no leading digits (shouldn't happen for this site's stats) -- leave as-is
       var target = parseInt(match[1], 10);
-      var duration = 900;
+      // A calendar year ("2022") counting up from 0 reads as nonsense
+      // mid-animation ("602 Established"), so years roll up over the last
+      // dozen years instead. Ordinary counts still start from 0.
+      var from = (match[1].length === 4 && target >= 1900 && target <= 2100) ? target - 12 : 0;
+      var duration = from ? 1100 : 900;
       var start = null;
       var step = function (ts) {
         if (start === null) start = ts;
         var progress = Math.min((ts - start) / duration, 1);
         var eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
-        var current = Math.round(target * eased);
+        var current = Math.round(from + (target - from) * eased);
         el.textContent = final.replace(/^\d+/, String(current));
         if (progress < 1) requestAnimationFrame(step);
         else el.textContent = final; // exact original string, no rounding drift

@@ -6798,3 +6798,125 @@ p { text-wrap: pretty; }
   .not-found-premium-nav-arrow { transition: none !important; }
   .not-found-premium-nav a:hover .not-found-premium-nav-arrow { transform: none !important; }
 }
+
+/* ==========================================================================
+   Premium motion & usability refresh (Dec 2026)
+   Every effect here is decorative: content is fully visible without JS,
+   and prefers-reduced-motion turns all of it off (see the block at the end).
+   ========================================================================== */
+
+/* ---- Reading progress (element created by client.js) ---- */
+.scroll-progress {
+  position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 1000;
+  background: linear-gradient(90deg, var(--gold-600), var(--gold-500) 60%, #E2C27A);
+  transform: scaleX(0); transform-origin: 0 50%;
+  opacity: 0; transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+.scroll-progress.is-active { opacity: 1; }
+
+/* ---- Topbar contact links (now tap-to-call / tap-to-email) ---- */
+a.topbar-item { color: inherit; transition: color var(--motion-fast) ease; }
+a.topbar-item:hover, a.topbar-item:focus-visible { color: #fff; }
+
+/* ---- Home hero: calmer headline, staged entrance, ambient light ---- */
+.home-hero h1 {
+  font-size: clamp(2.5rem, 4.2vw, 4.05rem);
+  line-height: 1.04;
+  max-width: 17ch;
+}
+.reveal-enabled .home-hero .home-finance-panel.reveal {
+  transform: translateY(22px) scale(0.985);
+  transition-delay: 320ms;
+}
+.reveal-enabled .home-hero .home-finance-panel.reveal.is-visible { transform: none; }
+.reveal-enabled .home-hero .reveal-stagger.is-visible > *:nth-child(5) { transition-delay: 340ms; }
+.home-hero::before { animation: maven-hero-glow 18s ease-in-out infinite alternate; }
+@keyframes maven-hero-glow {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to   { background-position: -7vw 5vh, 0 0, 0 0; }
+}
+/* Gold underline that draws in under the headline once the hero settles. */
+.home-hero h1 { position: relative; padding-bottom: 18px; }
+.home-hero h1::after {
+  content: ''; position: absolute; left: 0; bottom: 0; width: 72px; height: 2px;
+  background: linear-gradient(90deg, var(--gold-500), rgba(199,154,62,0));
+  transform-origin: left center;
+}
+.reveal-enabled .home-hero h1::after { transform: scaleX(0); transition: transform 0.9s var(--motion-ease) 0.55s; }
+.reveal-enabled .home-hero .reveal-stagger.is-visible h1::after { transform: scaleX(1); }
+
+/* ---- Buttons: soft light sweep on hover ---- */
+.btn-primary { position: relative; overflow: hidden; isolation: isolate; }
+.btn-primary::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.38) 50%, transparent 70%);
+  transform: translateX(-120%);
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover::after { transform: translateX(120%); transition: transform 0.75s var(--motion-ease); }
+}
+.btn:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 3px; }
+
+/* ---- Desktop nav: animated gold underline ---- */
+@media (min-width: 1051px) {
+  .main-nav .nav-link { position: relative; }
+  .main-nav .nav-dropdown-toggle { position: relative; z-index: 1; }
+  .main-nav .nav-link::after {
+    content: ''; position: absolute; left: 14px; right: 14px; bottom: 5px; height: 2px;
+    background: var(--gold-500); border-radius: 2px;
+    transform: scaleX(0); transform-origin: left center;
+    transition: transform var(--motion-ui) var(--motion-ease);
+  }
+  .nav-item:hover .nav-link::after,
+  .nav-link:focus-visible::after,
+  .nav-link[aria-current="page"]::after,
+  .nav-link.is-section-active::after { transform: scaleX(1); }
+}
+
+
+/* ---- Cookie notice: compact, slides up after the page settles ---- */
+.cookie-notice {
+  flex-direction: row; align-items: center; gap: 16px;
+  max-width: 470px; padding: 12px 14px 12px 16px;
+  animation: maven-notice-in 0.5s var(--motion-ease) 1.2s both;
+}
+.cookie-notice p { font-size: var(--fs-3xs); line-height: 1.5; }
+.cookie-notice .btn-sm { align-self: center; flex: 0 0 auto; padding: 9px 16px; }
+.cookie-notice.is-leaving { opacity: 0; transform: translateY(12px); transition: opacity 0.2s ease, transform 0.2s ease; }
+@keyframes maven-notice-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: none; }
+}
+@media (max-width: 560px) {
+  .cookie-notice { left: 10px; right: 10px; bottom: 10px; gap: 12px; padding: 10px 10px 10px 12px; }
+  .cookie-notice p { font-size: 0.72rem; line-height: 1.45; }
+}
+
+/* ---- Mobile home hero: shorter first screen ---- */
+@media (max-width: 680px) {
+  .home-hero h1 { font-size: clamp(2.2rem, 10vw, 3rem); max-width: 13ch; padding-bottom: 14px; }
+  .home-hero .hero-actions .btn { flex: 1 1 100%; }
+  .home-finance-panel-head { padding: 22px 20px 16px; }
+  .home-finance-panel-head p { display: none; }
+  .home-finance-panel-copy small { display: none; }
+  .home-finance-panel-item { padding: 13px 16px; }
+}
+
+/* ---- Accessibility: contrast fixes found by the axe audit ---- */
+.calculators-use-copy .eyebrow { color: var(--gold-500); }
+div.faq-boundary-note p { color: rgba(255,255,255,.78); }
+.privacy-document-section-number,
+.terms-document-section-number { color: #6E5119; }
+
+/* ---- Reduced motion: everything above becomes static ---- */
+@media (prefers-reduced-motion: reduce) {
+  .scroll-progress { display: none; }
+  .home-hero::before { animation: none; }
+  .reveal-enabled .home-hero h1::after { transform: none; transition: none; }
+  .reveal-enabled .home-hero .home-finance-panel.reveal { transform: none; transition-delay: 0s; }
+  .btn-primary::after { display: none; }
+  .main-nav .nav-link::after { transition: none; }
+  .cookie-notice { animation: none; }
+  .cookie-notice.is-leaving { transition: none; }
+}
