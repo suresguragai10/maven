@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-08-21T19:32:30.611Z",
-    "migrationCount": 37
+    "generatedAt": "2026-12-15T10:25:38.950Z",
+    "migrationCount": 39
   },
   "results": [
     {
@@ -1091,7 +1091,7 @@
       "allowed": true,
       "expectedSecure": "allow",
       "secure": true,
-      "note": "external=2026-08-25, internal=2026-08-22 — correct"
+      "note": "external=2026-12-25, internal=2026-12-22 — correct"
     },
     {
       "area": "period normalization (Handbook Task 11)",
@@ -2139,6 +2139,24 @@
     },
     {
       "area": "SECURITY DEFINER function grants (catalog inspection)",
+      "action": "EXECUTE grant to 'anon' on guard_reviewer_self_assign()",
+      "identity": "n/a (catalog check)",
+      "allowed": true,
+      "expectedSecure": "allow",
+      "secure": true,
+      "note": "informational only, not scored as a finding either way - trigger/helper function; anon_can_execute=true"
+    },
+    {
+      "area": "SECURITY DEFINER function grants (catalog inspection)",
+      "action": "EXECUTE grant to 'anon' on guard_work_item_employee_history()",
+      "identity": "n/a (catalog check)",
+      "allowed": true,
+      "expectedSecure": "allow",
+      "secure": true,
+      "note": "informational only, not scored as a finding either way - trigger/helper function; anon_can_execute=true"
+    },
+    {
+      "area": "SECURITY DEFINER function grants (catalog inspection)",
       "action": "EXECUTE grant to 'anon' on guard_work_item_update()",
       "identity": "n/a (catalog check)",
       "allowed": true,
@@ -2154,6 +2172,15 @@
       "expectedSecure": "allow",
       "secure": true,
       "note": "informational only, not scored as a finding either way - trigger/helper function; anon_can_execute=true"
+    },
+    {
+      "area": "SECURITY DEFINER function grants (catalog inspection)",
+      "action": "EXECUTE grant to 'anon' on is_active_staff()",
+      "identity": "n/a (catalog check)",
+      "allowed": false,
+      "expectedSecure": "deny",
+      "secure": true,
+      "note": "informational only, not scored as a finding either way - trigger/helper function; anon_can_execute=false"
     },
     {
       "area": "SECURITY DEFINER function grants (catalog inspection)",

@@ -523,6 +523,165 @@
     .task-row:hover { transform: none; }
   }
 
+  /* ==================================================================
+     Design refresh (Dec 2026). Same navy/gold brand, calmer surfaces:
+     lighter borders, softer shadows, one active-nav treatment, quieter
+     secondary buttons, and a compact mobile top bar. Everything below
+     only overrides earlier rules -- delete this block to go back.
+     ================================================================== */
+  :root{
+    --mist:#F5F7FA;--border:#E2E7EE;--border-strong:#CBD4DF;
+    --shadow-sm:0 1px 2px rgba(16,42,76,.05);
+    --shadow-md:0 1px 2px rgba(16,42,76,.04),0 6px 16px -8px rgba(16,42,76,.16);
+    --shadow-lg:0 24px 60px -20px rgba(10,31,58,.45);
+    --ring:0 0 0 3px rgba(199,154,62,.28);
+  }
+  body{-webkit-font-smoothing:antialiased;line-height:1.45;}
+
+  /* Headings receive programmatic focus on every page change (so screen
+     readers announce the new page); that focus shouldn't draw a box. */
+  [tabindex="-1"]:focus{outline:none;}
+  :focus-visible{outline:2px solid var(--gold-500);outline-offset:2px;}
+
+  /* Inputs: thinner border + soft gold focus ring instead of a hard outline */
+  input,textarea,select{border:1px solid var(--border-strong);border-radius:var(--r-sm);transition:border-color .12s ease,box-shadow .12s ease;}
+  input:hover,textarea:hover,select:hover{border-color:#B3BFCD;}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gold-500);box-shadow:var(--ring);}
+  input[type=checkbox],input[type=radio]{accent-color:var(--gold-600);}
+
+  /* Buttons */
+  .btn{border-width:1px;box-shadow:var(--shadow-sm);transition:background .12s ease,border-color .12s ease,box-shadow .12s ease,color .12s ease;}
+  .btn:active:not(:disabled){transform:translateY(1px);}
+  .btn-outline{background:#fff;border-color:var(--border-strong);color:var(--navy-900);}
+  .btn-outline:hover{background:var(--mist);border-color:var(--navy-800);}
+  .btn-danger{border-color:#E6B4B0;}
+  .btn-danger-solid{background:var(--red);color:#fff;border-color:var(--red);}
+  .btn-danger-solid:hover{background:#962019;}
+  .btn-icon,.btn-quiet{box-shadow:none;}
+  .btn-link-quiet{margin-left:auto;background:none;border:none;padding:6px 4px;font:inherit;font-size:.8rem;font-weight:600;color:var(--ink-soft);cursor:pointer;border-radius:6px;}
+  .btn-link-quiet:hover{color:var(--navy-900);text-decoration:underline;text-underline-offset:3px;}
+  .btn-link-quiet.is-danger:hover{color:var(--red);}
+
+  /* Cards and surfaces */
+  .card,.client-card,.directory-card,.metric-card,.today-stat,.hub-stat,.task-row,.today-attendance-bar{border-color:var(--border);box-shadow:var(--shadow-sm);}
+  /* Rows that carry a coloured left edge keep it: only the other three sides are recoloured. */
+  .attention-row,.service-row{border-top-color:var(--border);border-right-color:var(--border);border-bottom-color:var(--border);box-shadow:var(--shadow-sm);}
+  .service-row:not(.outstanding-row){border-left-color:var(--border);}
+  .card{border-radius:var(--r-lg);}
+  .card h2{font-size:1.05rem;letter-spacing:-.005em;}
+  .page-head h1,.greeting{font-size:1.6rem;font-weight:700;letter-spacing:-.015em;}
+  .page-head{margin-bottom:18px;}
+  .workspace-intro,.card p.desc{line-height:1.55;}
+
+  /* Login: brand-coloured backdrop so the card has something to sit on */
+  #loginScreen,#otpScreen{background:radial-gradient(1200px 600px at 20% 0%,rgba(199,154,62,.18),transparent 60%),linear-gradient(160deg,var(--navy-950),var(--navy-800));}
+  .login-card{border:none;border-radius:18px;padding:40px 36px;box-shadow:var(--shadow-lg);}
+  .login-card .brand{margin-bottom:26px;}
+  .login-card h1{font-size:1.45rem;letter-spacing:-.01em;}
+
+  /* Top bar */
+  #topbar{padding:10px 20px;gap:10px;box-shadow:inset 0 -1px rgba(255,255,255,.07);flex-wrap:nowrap;}
+  #topbar .brand span{font-size:1rem;letter-spacing:-.005em;}
+  .who-chip{display:flex;align-items:center;gap:10px;padding:4px 6px 4px 4px;margin-left:6px;}
+  .who-chip .avatar{width:34px;height:34px;font-size:.78rem;}
+  #topbar .who{text-align:left;font-size:.78rem;}
+  #topbar .who strong{font-size:.86rem;}
+  #logoutBtn{text-decoration:none;border:1px solid rgba(255,255,255,.22);padding:7px 12px;border-radius:var(--r-sm);font-size:.8rem;}
+  #logoutBtn:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.4);}
+  .notif-badge{top:3px;right:3px;box-shadow:0 0 0 2px var(--navy-950);}
+  .notif-panel{top:62px;border-radius:14px;box-shadow:var(--shadow-lg);border-color:var(--border);}
+
+  /* Desktop shell: full-height white sidebar, centred content column */
+  @media (min-width:821px){
+    #layout{max-width:none;}
+    #sidebar{width:240px;background:#fff;border-right:1px solid var(--border);padding:8px 12px 24px;top:58px;height:calc(100vh - 58px);}
+    #sidebar .nav-item{min-height:38px;padding:9px 12px;font-size:.89rem;color:#3E4C5C;position:relative;}
+    #sidebar .nav-item:hover{background:var(--mist);color:var(--navy-950);}
+    #sidebar .nav-item.is-active{background:#EEF2F8;color:var(--navy-950);}
+    #sidebar .nav-item.is-active::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--gold-500);}
+    #sidebar .nav-item.is-active .ic{color:var(--gold-600);}
+    #sidebar .sidebar-group{font-size:.68rem;letter-spacing:.08em;color:#8A97A8;padding:20px 12px 6px;}
+    #main{flex:1 1 auto;max-width:1240px;margin:0 auto;padding:28px 32px 90px;}
+  }
+
+  /* Sub-navigation tabs */
+  .subtabs{border-bottom-width:1px;gap:2px;}
+  .subtab{border-bottom-width:2px;margin-bottom:-1px;padding:10px 14px;border-radius:8px 8px 0 0;transition:color .12s ease,background .12s ease;}
+  .subtab:hover{background:rgba(16,42,76,.04);}
+  .tabs button{transition:color .12s ease;}
+  .tabs button:hover{color:var(--navy-900);}
+
+  /* Stat tiles: a thin coloured top edge says what the number means at a glance */
+  .today-stat,.hub-stat{border-radius:var(--r-lg);overflow:hidden;}
+  .today-stat::before,.hub-stat::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--border);}
+  .hub-stat{position:relative;}
+  .today-stat:has(.n-red)::before,.hub-stat.n-red::before{background:var(--red);}
+  .today-stat:has(.n-amber)::before,.hub-stat.n-amber::before{background:#D9A21B;}
+  .today-stat:has(.n-purple)::before,.hub-stat.n-purple::before{background:#7C3AED;}
+  .today-stat .n,.hub-stat .n{font-size:1.85rem;letter-spacing:-.02em;}
+  .today-stat .l,.hub-stat .l{font-size:.72rem;letter-spacing:.06em;font-weight:600;}
+  .today-stat.is-drilldown:hover,.hub-stat:hover{border-color:var(--border-strong);box-shadow:var(--shadow-md);}
+  .today-attendance-bar{border-radius:var(--r-lg);}
+
+  /* Work rows */
+  .task-row,.attention-row{border-radius:12px;}
+  .task-row:hover{border-color:var(--border-strong);box-shadow:var(--shadow-md);}
+  .attention-row:hover{border-top-color:var(--border-strong);border-right-color:var(--border-strong);border-bottom-color:var(--border-strong);box-shadow:var(--shadow-md);}
+  .task-group h3,.scope-section-head h2{letter-spacing:.05em;}
+  .task-group h3 .count{background:#E6EBF2;font-weight:700;}
+  .badge{padding:3px 9px;font-size:.72rem;letter-spacing:.01em;}
+  .badge-scope-client,.badge-scope-firm{font-size:.64rem;letter-spacing:.06em;padding:2px 7px;}
+  .next-action-callout{border-radius:12px;}
+  .detail-chip{background:#fff;}
+
+  /* Client list: search toolbar + cards with actions pinned to the bottom */
+  .list-toolbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 16px;}
+  .search-field{position:relative;flex:1 1 320px;max-width:460px;display:block;}
+  .search-field .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--ink-soft);pointer-events:none;}
+  .search-field input{padding-left:38px;background:#fff;}
+  .toolbar-check{display:flex;align-items:center;gap:7px;font-size:.85rem;color:var(--ink-soft);cursor:pointer;}
+  .toolbar-check input{width:16px;height:16px;}
+  .toolbar-count{margin-left:auto;font-size:.8rem;color:var(--ink-soft);}
+  .client-grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));}
+  .client-card .actions .btn-sm{padding:7px 12px;font-size:.82rem;}
+  .client-card{display:flex;flex-direction:column;border-radius:var(--r-lg);transition:border-color .12s ease,box-shadow .12s ease;}
+  .client-card:hover{border-color:var(--border-strong);box-shadow:var(--shadow-md);}
+  .client-card .actions{margin-top:auto;padding-top:14px;border-top:1px solid var(--border);align-items:center;}
+  .client-card > :nth-last-child(2){margin-bottom:16px;}
+  .meta-item .value.is-overdue{color:var(--red);font-weight:700;}
+  .badge-overdue{background:var(--red-soft);color:var(--red);}
+  .client-card .pan-vat{margin-top:2px;}
+
+  /* Tables */
+  th{background:var(--mist);border-bottom-width:1px;}
+  th:first-child{border-top-left-radius:8px;}
+  th:last-child{border-top-right-radius:8px;}
+  tbody tr:hover td{background:#FAFBFD;}
+
+  /* Modal + toast */
+  #modalOverlay{background:rgba(10,31,58,.5);backdrop-filter:blur(3px);}
+  #modalCard{border-radius:18px;box-shadow:var(--shadow-lg);}
+  #modalCard .modal-actions{justify-content:flex-end;}
+  .confirm-dialog{max-width:440px;}
+  .confirm-message{color:var(--ink-soft);font-size:.92rem;line-height:1.55;margin:0;}
+  #toast{border-radius:12px;box-shadow:var(--shadow-lg);}
+
+  /* Mobile: one-line top bar (name hidden, avatar kept) */
+  @media (max-width:820px){
+    #topbar{padding:8px 12px;gap:4px;}
+    #topbar .who{display:none;}
+    .who-chip{margin-left:0;padding:0 4px;}
+    .who-chip .avatar{width:30px;height:30px;}
+    #logoutBtn{padding:6px 9px;}
+    #main{padding:20px 16px 80px;}
+    .page-head h1,.greeting{font-size:1.35rem;}
+    .search-field{max-width:none;}
+    .toolbar-count{margin-left:0;}
+  }
+  @media (max-width:430px){
+    #topbar .brand span{display:none;}
+  }
+
 </style>
 </head>
 <body>
@@ -566,7 +725,7 @@
       <span id="notifBellIconSlot"></span>
       <span id="notifBadge" class="notif-badge hidden">0</span>
     </button>
-    <div class="who"><strong id="whoName">—</strong><span id="whoRole">—</span></div>
+    <div class="who-chip"><span id="whoAvatarSlot" aria-hidden="true"></span><div class="who"><strong id="whoName">—</strong><span id="whoRole">—</span></div></div>
     <button class="btn btn-quiet btn-sm" id="logoutBtn" type="button">Sign Out</button>
   </header>
   <button class="drawer-close" id="navCloseBtn" type="button" aria-label="Close menu">

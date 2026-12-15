@@ -9,10 +9,10 @@
   var sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   // PWA V1 (see docs/PRODUCT_BOUNDARIES.md "PWA V1 scope"): install-first
-  // and online-first only. sw.js caches nothing -- it exists purely to
-  // satisfy the browser's installability requirement (a registered
-  // service worker with a fetch handler), never to serve offline/cached
-  // app or API data. Registered here rather than an inline <script> in
+  // and online-first only. sw.js caches only the static offline page --
+  // it exists to satisfy the browser's installability requirement (a
+  // registered service worker with a fetch handler) and show a friendly
+  // "you're offline" page, never to serve cached app or API data. Registered here rather than an inline <script> in
   // index.html because this app's CSP has no 'unsafe-inline' for
   // script-src.
   if ('serviceWorker' in navigator) {
@@ -300,7 +300,11 @@
   // also restricts `action` to exactly this task's three allowed values
   // — this helper cannot be used to fabricate a system-looking entry.
   function logActivity(workItemId, action, detail) {
-    sb.from('work_activity').insert({ work_item_id: workItemId, actor_id: state.user.id, action: action, detail: detail || null, source: 'client' });
+    // supabase-js only sends a request once it's awaited or .then()-ed --
+    // without this .then() the insert was built and silently never sent.
+    // Still fire-and-forget so checkbox toggles stay instant.
+    sb.from('work_activity').insert({ work_item_id: workItemId, actor_id: state.user.id, action: action, detail: detail || null, source: 'client' })
+      .then(function (res) { if (res.error) toast('Saved, but the activity log entry failed: ' + res.error.message, true); });
   }
   // Checklist/waiting-item checkboxes deliberately skip a full page
   // re-render for snappy toggling — so unlike every other mutating action
@@ -357,8 +361,39 @@
     var focusable = modalFocusableEls(card);
     (focusable[0] || card).focus();
   }
+  // In-app replacement for window.confirm(): same modal look as the rest
+  // of Work Desk, and Cancel is focused first so Enter never confirms a
+  // destructive action by accident.
+  function confirmAction(opts) {
+    return new Promise(function (resolve) {
+      var wrap = el('div', 'confirm-dialog');
+      var head = el('div', 'modal-head');
+      var h2 = el('h2'); h2.textContent = opts.title; head.appendChild(h2);
+      wrap.appendChild(head);
+      if (opts.message) { var p = el('p', 'confirm-message'); p.textContent = opts.message; wrap.appendChild(p); }
+      var actions = el('div', 'modal-actions');
+      var cancelBtn = el('button', 'btn btn-outline'); cancelBtn.type = 'button'; cancelBtn.textContent = 'Cancel';
+      var okBtn = el('button', 'btn' + (opts.danger ? ' btn-danger-solid' : '')); okBtn.type = 'button'; okBtn.textContent = opts.confirmLabel || 'Confirm';
+      var settled = false;
+      function finish(v) { if (settled) return; settled = true; observer.disconnect(); closeModal(); resolve(v); }
+      cancelBtn.addEventListener('click', function () { finish(false); });
+      okBtn.addEventListener('click', function () { finish(true); });
+      actions.appendChild(cancelBtn); actions.appendChild(okBtn);
+      wrap.appendChild(actions);
+      openModal(wrap);
+      // Escape / backdrop click close the modal via closeModal() directly;
+      // treat that as Cancel.
+      var observer = new MutationObserver(function () {
+        if (qs('#modalOverlay').classList.contains('hidden')) { observer.disconnect(); if (!settled) { settled = true; resolve(false); } }
+      });
+      observer.observe(qs('#modalOverlay'), { attributes: true, attributeFilter: ['class'] });
+    });
+  }
   function closeModal() {
     qs('#modalOverlay').classList.add('hidden');
+    // Empty the dialog on close so nothing it showed (e.g. a revealed
+    // client password) lingers in the page after it's dismissed.
+    clear(qs('#modalCard'));
     if (modalReturnFocus && typeof modalReturnFocus.focus === 'function') modalReturnFocus.focus();
     modalReturnFocus = null;
   }
@@ -418,14 +453,27 @@
   // OTHER date-range comparison in this file should use this helper for
   // the same reason, not toISOString().
   function localDateStr(d) {
-    d = d || new Date();
+    // "Today" always means today in Nepal -- the same clock attendance
+    // uses -- so due/overdue logic doesn't shift on a laptop set to
+    // another time zone. An explicit date argument is formatted as given.
+    if (!d) {
+      try {
+        var parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kathmandu', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+        var map = {}; parts.forEach(function (x) { if (x.type !== 'literal') map[x.type] = x.value; });
+        return map.year + '-' + map.month + '-' + map.day;
+      } catch (e) { d = new Date(); }
+    }
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
   function fmtDate(d) {
     if (!d) return '—';
     var dt = new Date(d + 'T00:00:00');
     if (isNaN(dt.getTime())) return d;
-    return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    // The year is only shown when it isn't this year -- "Dec 6" rather
+    // than "Dec 6, 2026" on every row keeps dense lists readable.
+    var opts = { month: 'short', day: 'numeric' };
+    if (dt.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
+    return dt.toLocaleDateString('en-US', opts);
   }
   function fmtDateTime(d) {
     if (!d) return '';
@@ -810,8 +858,20 @@
   }
 
   async function handleLogout() {
+    // Stop presence first (it reads state.profile), then sign out and wipe
+    // everything the previous user saw -- on a shared office PC the next
+    // person must not inherit their presence, open dialogs or loaded data.
+    await teardownPresence();
+    if (notifInterval) { clearInterval(notifInterval); notifInterval = null; }
     await sb.auth.signOut();
+    if (!qs('#modalOverlay').classList.contains('hidden')) closeModal();
+    clear(qs('#modalCard'));
+    clear(qs('#main'));
+    clear(qs('#sidebar'));
+    var notifPanel = qs('#notifPanel'); if (notifPanel) { notifPanel.classList.add('hidden'); clear(notifPanel); }
     state.user = null; state.profile = null;
+    state.profiles = []; state.clients = []; state.templates = []; state.deadlineRules = []; state.projects = [];
+    state.teamPresence = {};
     qs('#app').classList.add('hidden');
     qs('#loginScreen').classList.remove('hidden');
     qs('#in-password').value = '';
@@ -840,6 +900,8 @@
     qs('#app').classList.remove('hidden');
     qs('#whoName').textContent = state.profile.full_name || state.user.email;
     qs('#whoRole').textContent = state.profile.role.charAt(0).toUpperCase() + state.profile.role.slice(1);
+    var avatarSlot = qs('#whoAvatarSlot');
+    if (avatarSlot) { clear(avatarSlot); avatarSlot.appendChild(avatar(state.profile.full_name || state.user.email, 'avatar-gold')); }
 
     // Once the shell is visible, a thrown error anywhere below would
     // otherwise fail silently (the header renders, then nothing) — this
@@ -875,6 +937,9 @@
   var presenceStatus = 'online';
   var lastActivityAt = Date.now();
   var PRESENCE_IDLE_MS = 5 * 60 * 1000;
+  var PRESENCE_EVENTS = ['mousemove', 'keydown', 'mousedown', 'touchstart', 'scroll'];
+  var presenceInterval = null;
+  var presenceMarkActive = null;
 
   function refreshPresenceDots() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-presence-user]'), function (dot) {
@@ -893,6 +958,7 @@
     if (presenceChannel || !state.user) return;
     presenceChannel = sb.channel('team-presence', { config: { presence: { key: state.user.id } } });
     presenceChannel.on('presence', { event: 'sync' }, function () {
+      if (!presenceChannel) return;
       var raw = presenceChannel.presenceState();
       var next = {};
       Object.keys(raw).forEach(function (uid) {
@@ -902,27 +968,41 @@
       refreshPresenceDots();
     });
     presenceChannel.subscribe(function (status) {
-      if (status === 'SUBSCRIBED') {
+      if (status === 'SUBSCRIBED' && presenceChannel && state.profile) {
         presenceChannel.track({ full_name: state.profile.full_name, status: presenceStatus });
       }
     });
 
-    function markActive() {
+    presenceMarkActive = function markActive() {
       lastActivityAt = Date.now();
-      if (presenceStatus !== 'online') {
+      if (presenceStatus !== 'online' && presenceChannel && state.profile) {
         presenceStatus = 'online';
         presenceChannel.track({ full_name: state.profile.full_name, status: presenceStatus });
       }
-    }
-    ['mousemove', 'keydown', 'mousedown', 'touchstart', 'scroll'].forEach(function (evt) {
-      document.addEventListener(evt, markActive, { passive: true });
+    };
+    PRESENCE_EVENTS.forEach(function (evt) {
+      document.addEventListener(evt, presenceMarkActive, { passive: true });
     });
-    setInterval(function () {
-      if (Date.now() - lastActivityAt >= PRESENCE_IDLE_MS && presenceStatus !== 'idle') {
+    presenceInterval = setInterval(function () {
+      if (Date.now() - lastActivityAt >= PRESENCE_IDLE_MS && presenceStatus !== 'idle' && presenceChannel && state.profile) {
         presenceStatus = 'idle';
         presenceChannel.track({ full_name: state.profile.full_name, status: presenceStatus });
       }
     }, 30000);
+  }
+  // Undoes setupPresence() on logout, so the next person to sign in on
+  // this tab gets their own presence instead of the previous user's.
+  async function teardownPresence() {
+    if (presenceInterval) { clearInterval(presenceInterval); presenceInterval = null; }
+    if (presenceMarkActive) {
+      PRESENCE_EVENTS.forEach(function (evt) { document.removeEventListener(evt, presenceMarkActive, { passive: true }); });
+      presenceMarkActive = null;
+    }
+    if (presenceChannel) {
+      var ch = presenceChannel; presenceChannel = null;
+      try { await sb.removeChannel(ch); } catch (e) { /* already gone */ }
+    }
+    presenceStatus = 'online';
   }
 
   // ============================================================
@@ -1034,14 +1114,24 @@
   // ignoreDuplicates just lets the app not care whether a given
   // notification already exists.
   // ============================================================
+  var notifInterval = null;
   function initNotifications() {
     refreshNotifBadge();
     // Fire-and-forget, same reasoning as runAutoGenerateOnOpen — never
     // delay the page someone actually opened Work Desk to look at.
-    generateNotifications().then(function () {
-      refreshNotifBadge();
-      if (!qs('#notifPanel').classList.contains('hidden')) renderNotifPanel();
-    });
+    function cycle() {
+      if (!state.user) return;
+      generateNotifications().then(function () {
+        if (!state.user) return;
+        refreshNotifBadge();
+        if (!qs('#notifPanel').classList.contains('hidden')) renderNotifPanel();
+      });
+    }
+    cycle();
+    // Work Desk is often left open all day: re-check every 10 minutes so
+    // something that becomes due or overdue shows up without a re-login.
+    if (notifInterval) clearInterval(notifInterval);
+    notifInterval = setInterval(cycle, 10 * 60 * 1000);
   }
 
   async function generateNotifications() {
@@ -1095,13 +1185,36 @@
       });
     }
 
-    if (!rows.length) return;
-    await sb.from('notifications').upsert(rows, { onConflict: 'user_id,dedup_key', ignoreDuplicates: true });
+    if (rows.length) {
+      await sb.from('notifications').upsert(rows, { onConflict: 'user_id,dedup_key', ignoreDuplicates: true });
+    }
+
+    // "Due soon" heads-up: open work due within the next N days (the
+    // admin's Upcoming Deadline Warning setting), one summary per day.
+    // Sent as its own upsert so that, if the live notifications table
+    // restricts `kind` to the older values, only this reminder is skipped
+    // -- never the overdue/due-today ones above.
+    var warnDays = state.settings && state.settings.upcoming_deadline_warning_days;
+    if (warnDays > 0) {
+      var horizon = new Date(todayStr + 'T00:00:00'); horizon.setDate(horizon.getDate() + warnDays);
+      var horizonStr = localDateStr(horizon);
+      var dueSoon = open.filter(function (w) { var d = effectiveDue(w); return d && d > todayStr && d <= horizonStr; });
+      if (dueSoon.length) {
+        var soonRes = await sb.from('notifications').upsert([{
+          user_id: state.user.id, kind: 'due_soon_summary', work_item_id: null,
+          title: dueSoon.length + ' work item' + (dueSoon.length === 1 ? ' is' : 's are') + ' due in the next ' + warnDays + ' day' + (warnDays === 1 ? '' : 's'),
+          dedup_key: 'due_soon_summary:' + todayStr,
+        }], { onConflict: 'user_id,dedup_key', ignoreDuplicates: true });
+        if (soonRes.error && window.console) console.warn('Due-soon reminder not saved:', soonRes.error.message);
+      }
+    }
   }
 
   async function refreshNotifBadge() {
-    var res = await sb.from('notifications').select('id').eq('user_id', state.user.id).eq('is_read', false);
-    var n = (res.data || []).length;
+    // Count only -- no need to download every unread row to show a number.
+    var res = await sb.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', state.user.id).eq('is_read', false);
+    if (res.error) return;
+    var n = res.count || 0;
     var badge = qs('#notifBadge');
     badge.textContent = n > 99 ? '99+' : String(n);
     badge.classList.toggle('hidden', n === 0);
@@ -1149,11 +1262,21 @@
 
   function notifRow(n) {
     var row = el('div', 'notif-row' + (n.is_read ? ' is-read' : ''));
-    row.addEventListener('click', function () {
+    function openItem() {
       if (!n.work_item_id) return;
       qs('#notifPanel').classList.add('hidden');
       gotoWork(n.work_item_id);
-    });
+    }
+    row.addEventListener('click', openItem);
+    // Rows that open a work item are reachable and usable by keyboard.
+    if (n.work_item_id) {
+      row.tabIndex = 0;
+      row.setAttribute('role', 'button');
+      row.addEventListener('keydown', function (e) {
+        if (e.target !== row) return;
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openItem(); }
+      });
+    }
     var body = el('div', 'notif-body');
     var title = el('div', 'notif-title'); title.textContent = n.title;
     var when = el('div', 'notif-when'); when.textContent = fmtDateTime(n.created_at);
@@ -1215,21 +1338,39 @@
     // filter covers all of those call sites at once. (My Work's Firm
     // Work half comes from loadMyFirmWork() above, kept entirely
     // separate — see Handbook Task 20.)
-    var q = sb.from('work_items').select('*').eq('work_scope', 'client').order('internal_due_date', { ascending: true, nullsFirst: false });
-    if (mode === 'mine') q = q.eq('assignee_id', state.user.id);
-    if (mode === 'review') {
-      q = q.eq('status', 'ready_for_review');
-      // A plain reviewer only sees work where they're the assigned
-      // reviewer; admins see the whole review queue. This mirrors the
-      // work_items_read RLS policy (see supabase/migrations) — the
-      // filter here is for a tidy query, not the actual security
-      // boundary, since RLS enforces the same rule even if this line
-      // were removed or bypassed.
-      if (!isAdmin()) q = q.eq('reviewer_id', state.user.id);
-    }
-    var res = await q;
+    var res = await fetchAllRows(function () {
+      var q = sb.from('work_items').select('*').eq('work_scope', 'client').order('internal_due_date', { ascending: true, nullsFirst: false });
+      if (mode === 'mine') q = q.eq('assignee_id', state.user.id);
+      if (mode === 'review') {
+        q = q.eq('status', 'ready_for_review');
+        // A plain reviewer only sees work where they're the assigned
+        // reviewer; admins see the whole review queue. This mirrors the
+        // work_items_read RLS policy (see supabase/migrations) — the
+        // filter here is for a tidy query, not the actual security
+        // boundary, since RLS enforces the same rule even if this line
+        // were removed or bypassed.
+        if (!isAdmin()) q = q.eq('reviewer_id', state.user.id);
+      }
+      return q;
+    });
     if (res.error) { toast('Could not load work: ' + res.error.message, true); return []; }
-    return res.data || [];
+    return res.data;
+  }
+  // Supabase returns at most 1,000 rows per request, silently. This pages
+  // through a query until it's exhausted, so lists keep working as the
+  // firm's history grows. makeQuery must build a FRESH query each call
+  // (with its own .order()); 'id' is added as a tie-breaker so rows with
+  // equal sort keys can't shift between pages.
+  var PAGE_SIZE = 1000;
+  async function fetchAllRows(makeQuery) {
+    var rows = [];
+    for (var from = 0; ; from += PAGE_SIZE) {
+      var res = await makeQuery().order('id', { ascending: true }).range(from, from + PAGE_SIZE - 1);
+      if (res.error) return { data: rows, error: res.error };
+      var page = res.data || [];
+      rows = rows.concat(page);
+      if (page.length < PAGE_SIZE) return { data: rows, error: null };
+    }
   }
   // Returns { [work_item_id]: "unresolved item titles, comma joined" } for
   // display on Today's attention rows and the Client Page's Outstanding
@@ -1238,6 +1379,7 @@
   async function loadWaitingSummaries(workItemIds) {
     if (!workItemIds.length) return {};
     var res = await sb.from('work_waiting_items').select('*').in('work_item_id', workItemIds);
+    if (res.error) toast('Could not load what we are waiting on: ' + res.error.message, true);
     var byWork = {};
     (res.data || []).forEach(function (wi) {
       if (!byWork[wi.work_item_id]) byWork[wi.work_item_id] = [];
@@ -1264,6 +1406,50 @@
   // indication their location in the app had changed at all. Given a
   // tabindex so it's programmatically focusable (an h1 isn't focusable
   // by default), same technique as errorEl on the public contact form.
+  // Every navigation renders into its own fresh container inside #main.
+  // Page renderers await data between appends; if someone navigates away
+  // mid-load, the old renderer keeps appending to ITS container, which is
+  // no longer in the document -- so two pages can never mix together.
+  // Gives every form control in the page an accessible name when the code
+  // that built it didn't: the placeholder text, an "All Clients"-style
+  // filter's first option, or "Select <row title>" for a row checkbox.
+  // Runs after each render; never overrides a name that's already there.
+  function autoLabelControls(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('select, input, textarea'), function (c) {
+      if (c.type === 'hidden' || c.getAttribute('aria-label') || c.getAttribute('aria-labelledby') || c.title) return;
+      if (c.closest('label') || (c.id && document.querySelector('label[for="' + c.id + '"]'))) return;
+      var name = '';
+      if (c.placeholder) name = c.placeholder.replace(/[\u2026.]+$/, '').split('\n')[0];
+      else if (c.tagName === 'SELECT' && c.options.length) {
+        var first = c.options[0].text;
+        if (/^All\b/.test(first)) name = first.replace(/\s*\(.*\)$/, '') + ' filter';
+      } else if (c.type === 'checkbox') {
+        var row = c.closest('.task-row, tr, .service-row, .checklist-item');
+        var t = row && row.querySelector('strong, .title, span');
+        if (t && t.textContent.trim()) name = 'Select ' + t.textContent.trim();
+      }
+      if (!name) {
+        // Last resort: a short text label sitting right before it.
+        var prev = c.previousElementSibling;
+        if (prev && /^(LABEL|SPAN|STRONG|DIV)$/.test(prev.tagName) && prev.textContent.trim().length < 40) name = prev.textContent.trim();
+      }
+      if (name) c.setAttribute('aria-label', name);
+    });
+  }
+  var autoLabelQueued = false;
+  new MutationObserver(function () {
+    if (autoLabelQueued) return;
+    autoLabelQueued = true;
+    requestAnimationFrame(function () { autoLabelQueued = false; autoLabelControls(qs('#main')); });
+  }).observe(qs('#main'), { childList: true, subtree: true });
+
+  function freshPage() {
+    var main = qs('#main');
+    clear(main);
+    var page = el('div', 'page-root');
+    main.appendChild(page);
+    return page;
+  }
   function focusMainHeading() {
     var h = qs('#main') && qs('#main').querySelector('h1');
     if (!h) return;
@@ -1496,7 +1682,9 @@
     // destination is still one click away, just as a page-level tab now).
     group('Workspace');
     item('today', 'Today', 'sun');
-    item('my-work', 'My Work', 'clipboard', state.view === 'my-work' || state.view === 'work-detail');
+    // Work detail belongs to the Client Work group (groupIsActive), so My
+    // Work no longer lights up alongside it -- one active row at a time.
+    item('my-work', 'My Work', 'clipboard', state.view === 'my-work');
     groupNavItem('clientWork');
     groupNavItem('firmWork');
 
@@ -1547,8 +1735,7 @@
 
   function render() {
     renderSidebar();
-    var main = qs('#main');
-    clear(main);
+    var main = freshPage();
     var groupKey = VIEW_TO_GROUP[state.view];
     if (groupKey) renderGroupTabs(main, groupKey);
     if (state.view === 'today') return renderTodayPage(main);
@@ -2463,6 +2650,7 @@
       if (!eligible) { wrap.appendChild(workRow(w)); return; }
       var rowWrap = el('div'); rowWrap.style.cssText = 'display:flex;align-items:center;gap:10px;';
       var cb = el('input'); cb.type = 'checkbox'; cb.style.cssText = 'width:auto;flex:0 0 auto;';
+      cb.setAttribute('aria-label', 'Select ' + w.title + ' for ' + clientName(w.client_id));
       cb.addEventListener('change', function () {
         if (cb.checked) selected[w.id] = w; else delete selected[w.id];
         reassignBtn.textContent = 'Reassign Selected' + (Object.keys(selected).length ? ' (' + Object.keys(selected).length + ')' : '');
@@ -2700,7 +2888,7 @@
     state.deadlinesPrefillClient = null;
 
     var filterRow = el('div'); filterRow.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px;';
-    var scopeSel = el('select'); scopeSel.style.width = 'auto';
+    var scopeSel = el('select'); scopeSel.style.width = 'auto'; scopeSel.setAttribute('aria-label', "Whose deadlines");
     scopeSel.appendChild(new Option('My Deadlines', 'mine'));
     if (isReviewerOrAdmin()) scopeSel.appendChild(new Option('Team', 'all'));
     // A client-filtered link only makes sense against the full team's
@@ -2732,10 +2920,13 @@
     var resultsWrap = el('div');
     main.appendChild(resultsWrap);
 
+    var refreshSeq = 0;
     async function refresh() {
+      var seq = ++refreshSeq;
       clear(resultsWrap);
       var loading = el('div', 'empty-note'); loading.textContent = 'Loading…'; resultsWrap.appendChild(loading);
       var items = await loadWork(scopeSel.value === 'all' ? 'all' : 'mine');
+      if (seq !== refreshSeq) return; // a newer filter change took over
       clear(resultsWrap);
       var statutoryOnly = statutoryCb.checked;
       var dateOf = statutoryOnly ? function (w) { return w.external_due_date; } : effectiveDue;
@@ -3111,8 +3302,8 @@
       // outlined to filled without losing its base padding/shape.
       Object.keys(presetBtns).forEach(function (k) { presetBtns[k].classList.toggle('btn-outline', k !== currentPreset); });
     }
-    var fromInput = el('input'); fromInput.type = 'date'; fromInput.style.width = 'auto';
-    var toInput = el('input'); toInput.type = 'date'; toInput.style.width = 'auto';
+    var fromInput = el('input'); fromInput.type = 'date'; fromInput.style.width = 'auto'; fromInput.setAttribute('aria-label', "From date");
+    var toInput = el('input'); toInput.type = 'date'; toInput.style.width = 'auto'; toInput.setAttribute('aria-label', "To date");
     var toLabel = el('span'); toLabel.textContent = 'to'; toLabel.style.cssText = 'font-size:.8rem;color:var(--ink-soft);';
     function syncCustomInputs() {
       var range = reportRangeFor(currentPreset);
@@ -3130,7 +3321,9 @@
     var resultsWrap = el('div');
     main.appendChild(resultsWrap);
 
+    var refreshSeq = 0;
     async function refresh() {
+      var seq = ++refreshSeq;
       clear(resultsWrap);
       var loading = el('div', 'empty-note'); loading.textContent = 'Loading…'; resultsWrap.appendChild(loading);
 
@@ -3142,15 +3335,27 @@
 
       // Firm Work (work_scope='firm') must never enter a compliance
       // report — explicit requirement from the Firm Work data-model task.
-      var activeQ = sb.from('work_items').select('*').eq('work_scope', 'client').neq('status', 'completed');
-      var createdQ = sb.from('work_items').select('*').eq('work_scope', 'client');
-      if (fromISO) createdQ = createdQ.gte('created_at', fromISO);
-      if (toISO) createdQ = createdQ.lte('created_at', toISO + 'T23:59:59');
-      var completedQ = sb.from('work_items').select('*').eq('work_scope', 'client').eq('status', 'completed').not('completed_at', 'is', null);
-      if (fromISO) completedQ = completedQ.gte('completed_at', fromISO);
-      if (toISO) completedQ = completedQ.lte('completed_at', toISO + 'T23:59:59');
+      // The date pickers mean Nepal calendar days, but created_at /
+      // completed_at are UTC timestamps -- a bare date would be read as
+      // UTC midnight and shift the range by 5h45m. Explicit +05:45 bounds.
+      var fromTs = fromISO ? fromISO + 'T00:00:00+05:45' : null;
+      var toTs = toISO ? toISO + 'T23:59:59.999+05:45' : null;
+      function activeQ() { return sb.from('work_items').select('*').eq('work_scope', 'client').neq('status', 'completed'); }
+      function createdQ() {
+        var q = sb.from('work_items').select('*').eq('work_scope', 'client');
+        if (fromTs) q = q.gte('created_at', fromTs);
+        if (toTs) q = q.lte('created_at', toTs);
+        return q;
+      }
+      function completedQ() {
+        var q = sb.from('work_items').select('*').eq('work_scope', 'client').eq('status', 'completed').not('completed_at', 'is', null);
+        if (fromTs) q = q.gte('completed_at', fromTs);
+        if (toTs) q = q.lte('completed_at', toTs);
+        return q;
+      }
 
-      var all = await Promise.all([activeQ, createdQ, completedQ]);
+      var all = await Promise.all([fetchAllRows(activeQ), fetchAllRows(createdQ), fetchAllRows(completedQ)]);
+      if (seq !== refreshSeq) return; // a newer date range took over
       clear(resultsWrap);
       if (all.some(function (r) { return r.error; })) {
         var errBox = el('div', 'empty-note'); errBox.textContent = 'Could not load reports.';
@@ -3608,8 +3813,8 @@
     var periodInput = el('input'); periodInput.type = 'text'; periodInput.placeholder = 'Period, e.g. Shrawan 2083'; periodInput.style.cssText = 'width:170px;';
     periodInput.value = filters.period;
 
-    var dueFromInput = el('input'); dueFromInput.type = 'date'; dueFromInput.style.width = 'auto'; dueFromInput.value = filters.dueFrom;
-    var dueToInput = el('input'); dueToInput.type = 'date'; dueToInput.style.width = 'auto'; dueToInput.value = filters.dueTo;
+    var dueFromInput = el('input'); dueFromInput.type = 'date'; dueFromInput.style.width = 'auto'; dueFromInput.value = filters.dueFrom; dueFromInput.setAttribute('aria-label', "Due from");
+    var dueToInput = el('input'); dueToInput.type = 'date'; dueToInput.style.width = 'auto'; dueToInput.value = filters.dueTo; dueToInput.setAttribute('aria-label', "Due to");
     // Task 35: matches Firm Work's own due-date range wrap -- flex-wrap
     // lets the second date drop to its own line at narrow widths instead
     // of forcing the whole page wider.
@@ -3972,11 +4177,18 @@
     // afterward like any default — internal_due_date and external_due_
     // date remain two separate fields either can be changed without
     // touching the other.
+    // Next occurrence of the rule's day: this month's if it hasn't passed
+    // yet, otherwise next month's -- it used to prefill a date already in
+    // the past (e.g. a day-25 rule opened on the 28th).
     function computeFilingDate(dayOfMonth) {
       var now = new Date();
-      var lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-      var d = new Date(now.getFullYear(), now.getMonth(), Math.min(dayOfMonth, lastDay));
-      return localDateStr(d);
+      function onDay(year, month) {
+        var lastDay = new Date(year, month + 1, 0).getDate();
+        return localDateStr(new Date(year, month, Math.min(dayOfMonth, lastDay)));
+      }
+      var candidate = onDay(now.getFullYear(), now.getMonth());
+      if (candidate < localDateStr()) candidate = onDay(now.getFullYear(), now.getMonth() + 1);
+      return candidate;
     }
     function subtractDays(dateStr, n) {
       var d = new Date(dateStr + 'T00:00:00');
@@ -4016,16 +4228,20 @@
       // one the recurring-generation sweep relies on for idempotency), so
       // this can't actually be bypassed even if this check were removed;
       // it just avoids a raw constraint-violation error reaching the user.
+      // Disabled BEFORE the awaited duplicate check below, so a double
+      // click can't send two inserts (ad-hoc work has no DB constraint).
+      if (createBtn.disabled) return;
+      createBtn.disabled = true;
       if (templateSel.value && periodInput.value.trim()) {
         var dupRes = await sb.from('work_items').select('id')
           .eq('client_id', clientSel.value).eq('service_template_id', templateSel.value).eq('period', periodInput.value.trim()).limit(1);
         if (dupRes.data && dupRes.data.length) {
           var dupTmpl = templateById(templateSel.value);
           toast('This client already has ' + (dupTmpl ? dupTmpl.title : 'this service') + ' for "' + periodInput.value.trim() + '".', true);
+          createBtn.disabled = false;
           return;
         }
       }
-      createBtn.disabled = true;
       var chosenTmpl = templateSel.value ? templateById(templateSel.value) : null;
       var res = await sb.from('work_items').insert({
         client_id: clientSel.value,
@@ -4047,18 +4263,24 @@
       }).select().single();
       if (res.error) { createBtn.disabled = false; toast('Could not create work: ' + res.error.message, true); return; }
 
+      // The work row and its checklist are separate inserts; if the
+      // checklist half fails, that warning must be the toast the user sees
+      // (it used to be immediately replaced by "Work created.").
+      var checklistWarning = null;
       if (templateSel.value) {
         var itemsRes = await sb.from('service_template_items').select('*').eq('template_id', templateSel.value);
+        if (itemsRes.error) checklistWarning = itemsRes.error.message;
         var items = (itemsRes.data || []);
         if (items.length) {
           var rows = items.map(function (it) { return { work_item_id: res.data.id, stage: it.stage, title: it.title, sort_order: it.sort_order, is_required: it.is_required }; });
           var clRes = await sb.from('work_checklist_items').insert(rows);
-          if (clRes.error) toast('Work created, but checklist items failed: ' + clRes.error.message, true);
+          if (clRes.error) checklistWarning = clRes.error.message;
         }
       }
       createBtn.disabled = false;
       closeModal();
-      toast('Work created.');
+      if (checklistWarning) toast('Work created, but its checklist could not be added -- add the steps on the Checklist tab. (' + checklistWarning + ')', true);
+      else toast('Work created.');
       gotoWork(res.data.id);
     });
     actions.appendChild(createBtn);
@@ -4071,8 +4293,7 @@
   // Work Details — Overview + Checklist tabs
   // ============================================================
   async function renderWorkDetail(id) {
-    var main = qs('#main');
-    clear(main);
+    var main = freshPage();
     var loading = el('div', 'empty-note'); loading.textContent = 'Loading…';
     main.appendChild(loading);
 
@@ -4146,10 +4367,20 @@
 
     var tabButtons = [overviewBtn, checklistBtn, activityBtn];
     var tabPanes = [overviewPane, checklistPane, activityPane];
+    // Proper tab semantics, so screen readers announce "tab, 1 of 3,
+    // selected" and each pane is labelled by its tab.
+    tabs.setAttribute('role', 'tablist');
+    tabs.setAttribute('aria-label', 'Work sections');
+    tabButtons.forEach(function (b, i) {
+      var tabId = 'work-tab-' + i, paneId = 'work-pane-' + i;
+      b.id = tabId; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', paneId);
+      tabPanes[i].id = paneId; tabPanes[i].setAttribute('role', 'tabpanel'); tabPanes[i].setAttribute('aria-labelledby', tabId);
+    });
     function showTab(activeBtn, activePane) {
-      tabButtons.forEach(function (b) { b.classList.toggle('is-active', b === activeBtn); });
+      tabButtons.forEach(function (b) { b.classList.toggle('is-active', b === activeBtn); b.setAttribute('aria-selected', b === activeBtn ? 'true' : 'false'); });
       tabPanes.forEach(function (p) { p.classList.toggle('hidden', p !== activePane); });
     }
+    showTab(overviewBtn, overviewPane);
     overviewBtn.addEventListener('click', function () { showTab(overviewBtn, overviewPane); });
     checklistBtn.addEventListener('click', function () { showTab(checklistBtn, checklistPane); });
     activityBtn.addEventListener('click', function () { showTab(activityBtn, activityPane); });
@@ -4218,6 +4449,17 @@
     var externalDeadlineItem = metaItem('External / Filing Deadline', externalDeadlineText, 'calendar', false, externalTag);
     if (needsDeadlineVerification) { var edv = externalDeadlineItem.querySelector('.value'); if (edv) edv.style.color = 'var(--amber)'; }
     metaGrid.appendChild(externalDeadlineItem);
+    // A passed date on open work reads in red with an "Overdue" tag, the
+    // same signal the work lists already give, so it isn't missed here.
+    if (work.status !== 'completed') {
+      var todayStr = localDateStr();
+      [[work.internal_due_date, metaGrid.children[metaGrid.children.length - 2]], [work.external_due_date, externalDeadlineItem]].forEach(function (pair) {
+        if (!pair[0] || pair[0] >= todayStr) return;
+        var v = pair[1].querySelector('.value'); if (!v) return;
+        v.classList.add('is-overdue');
+        var tag = el('span', 'badge badge-overdue'); tag.textContent = 'OVERDUE'; v.appendChild(tag);
+      });
+    }
     metaGrid.appendChild(metaItem('Priority', work.priority.charAt(0).toUpperCase() + work.priority.slice(1), 'flag'));
     overviewPane.appendChild(metaGrid);
 
@@ -4233,7 +4475,7 @@
     if (isMine || canEditFull) {
       var statusWrap = el('div', 'f');
       var statusLabel = el('label'); statusLabel.textContent = 'Status'; statusWrap.appendChild(statusLabel);
-      var statusSel = el('select');
+      var statusSel = el('select'); statusSel.setAttribute('aria-label', "Status");
       var normalNext = validClientNextStatuses(work);
       var allowed;
       if (isAdmin()) {
@@ -4320,7 +4562,11 @@
               follow_up_date: patch.follow_up_date || null,
             };
           });
-          await sb.from('work_waiting_items').insert(rows);
+          var waitRes = await sb.from('work_waiting_items').insert(rows);
+          // The status itself already changed; say plainly that the list
+          // of what we're waiting for didn't save, instead of a silent
+          // "Waiting for Client" with nothing listed.
+          if (waitRes.error) { toast('Status updated, but the waiting-for items could not be saved -- add them on the Waiting tab. (' + waitRes.error.message + ')', true); renderWorkDetail(id); return; }
         }
         // Leaving Waiting for Client through any path — not just "Mark
         // Documents Received" — should resolve any outstanding waiting-
@@ -4328,7 +4574,8 @@
         // left over from one that was abandoned via the status dropdown
         // instead of that button.
         if (prevStatus === 'waiting_for_client' && newStatus !== 'waiting_for_client') {
-          await sb.from('work_waiting_items').update({ is_received: true }).eq('work_item_id', work.id);
+          var recvRes = await sb.from('work_waiting_items').update({ is_received: true }).eq('work_item_id', work.id);
+          if (recvRes.error) { toast('Status updated, but the waiting-for items could not be marked received. (' + recvRes.error.message + ')', true); renderWorkDetail(id); return; }
         }
         // Logged automatically by guard_work_item_update() (Handbook Task 7) — no client-side call needed or permitted.
         toast(patch.status_override_reason ? 'Status overridden.' : 'Status updated.');
@@ -4559,7 +4806,7 @@
       addItemRow.style.cssText = 'display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;';
       var newItemInput = el('input'); newItemInput.type = 'text'; newItemInput.placeholder = 'Add a checklist item…';
       newItemInput.style.flex = '1'; newItemInput.style.minWidth = '160px';
-      var stageSel = el('select'); stageSel.style.width = 'auto';
+      var stageSel = el('select'); stageSel.style.width = 'auto'; stageSel.setAttribute('aria-label', "Checklist stage");
       STAGES.forEach(function (s) { stageSel.appendChild(new Option(STAGE_LABELS[s], s)); });
       var addItemBtn = el('button', 'btn btn-outline btn-sm'); addItemBtn.type = 'button'; addItemBtn.textContent = 'Add';
       addItemBtn.addEventListener('click', async function () {
@@ -4970,6 +5217,15 @@
   // byte-for-byte duplicated in both places, differing only in what
   // re-renders afterward (found during a Work Desk audit).
   async function toggleClientActive(c, onDone) {
+    if (c.is_active) {
+      var ok = await confirmAction({
+        title: 'Deactivate ' + c.name + '?',
+        message: 'They will be hidden from client pickers and the Clients page. Their existing work and history are kept, and you can reactivate them at any time.',
+        confirmLabel: 'Deactivate',
+        danger: true
+      });
+      if (!ok) return;
+    }
     var res = await sb.from('clients').update({ is_active: !c.is_active }).eq('id', c.id);
     if (res.error) { toast('Could not update: ' + res.error.message, true); return; }
     await loadClients();
@@ -4996,9 +5252,50 @@
       return;
     }
 
+    // Search + "show inactive" toolbar. Filtering is client-side over
+    // state.clients (already fully loaded), so it's instant as you type.
+    var toolbar = el('div', 'list-toolbar');
+    var searchWrap = el('label', 'search-field');
+    searchWrap.appendChild(icon('search'));
+    var searchInput = el('input'); searchInput.type = 'search';
+    searchInput.placeholder = 'Search by name, PAN/VAT, contact or phone';
+    searchInput.setAttribute('aria-label', 'Search clients');
+    searchWrap.appendChild(searchInput);
+    toolbar.appendChild(searchWrap);
+    var inactiveCount = state.clients.filter(function (c) { return !c.is_active; }).length;
+    var showInactiveCb = el('input'); showInactiveCb.type = 'checkbox';
+    if (inactiveCount) {
+      var inactiveLbl = el('label', 'toolbar-check');
+      inactiveLbl.appendChild(showInactiveCb);
+      inactiveLbl.appendChild(document.createTextNode('Show inactive (' + inactiveCount + ')'));
+      toolbar.appendChild(inactiveLbl);
+    }
+    var resultCount = el('span', 'toolbar-count');
+    toolbar.appendChild(resultCount);
+    main.appendChild(toolbar);
+
     var grid = el('div', 'client-grid');
+    var noMatch = el('div', 'empty-note hidden');
+    noMatch.appendChild(icon('search'));
+    noMatch.appendChild(document.createTextNode('No clients match your search.'));
+    var cards = [];
+    function applyClientFilter() {
+      var q = searchInput.value.trim().toLowerCase();
+      var shown = 0;
+      cards.forEach(function (entry) {
+        var visible = (showInactiveCb.checked || entry.client.is_active) && (!q || entry.haystack.indexOf(q) !== -1);
+        entry.card.classList.toggle('hidden', !visible);
+        if (visible) shown++;
+      });
+      noMatch.classList.toggle('hidden', shown > 0);
+      resultCount.textContent = shown + ' client' + (shown === 1 ? '' : 's');
+    }
+    searchInput.addEventListener('input', applyClientFilter);
+    showInactiveCb.addEventListener('change', applyClientFilter);
+
     state.clients.forEach(function (c) {
       var card = el('div', 'client-card' + (c.is_active ? '' : ' inactive-row'));
+      cards.push({ client: c, card: card, haystack: [c.name, c.pan_vat, c.contact_person, c.phone, c.email, c.business_type].filter(Boolean).join(' ').toLowerCase() });
       var headRow = el('div', 'client-card-head');
       var nameWrap = el('div');
       var h3 = el('h3');
@@ -5038,7 +5335,7 @@
       // separate page.
       var deadlinesBtn = el('button', 'btn btn-outline btn-sm'); deadlinesBtn.type = 'button';
       deadlinesBtn.appendChild(icon('calendar'));
-      deadlinesBtn.appendChild(document.createTextNode('View Deadlines'));
+      deadlinesBtn.appendChild(document.createTextNode('Deadlines'));
       deadlinesBtn.addEventListener('click', function () { gotoDeadlinesForClient(c.id); });
       actions.appendChild(deadlinesBtn);
       if (isReviewerOrAdmin()) {
@@ -5049,7 +5346,9 @@
         actions.appendChild(credBtn);
       }
       if (isAdmin()) {
-        var toggleBtn = el('button', 'btn btn-outline btn-sm'); toggleBtn.type = 'button';
+        // A quiet text action pushed to the card's far edge, so the
+        // everyday actions (Deadlines, Credentials) carry the weight.
+        var toggleBtn = el('button', 'btn-link-quiet' + (c.is_active ? ' is-danger' : '')); toggleBtn.type = 'button';
         toggleBtn.textContent = c.is_active ? 'Deactivate' : 'Reactivate';
         toggleBtn.addEventListener('click', function () { toggleClientActive(c, render); });
         actions.appendChild(toggleBtn);
@@ -5058,6 +5357,8 @@
       grid.appendChild(card);
     });
     main.appendChild(grid);
+    main.appendChild(noMatch);
+    applyClientFilter();
   }
 
   // ============================================================
@@ -5093,8 +5394,7 @@
   }
 
   async function renderClientDetail(id) {
-    var main = qs('#main');
-    clear(main);
+    var main = freshPage();
     var loading = el('div', 'empty-note'); loading.textContent = 'Loading…';
     main.appendChild(loading);
 
@@ -5251,14 +5551,14 @@
 
     if (canManageServices) {
       var addSvcRow = el('div'); addSvcRow.style.cssText = 'display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:flex-end;';
-      var svcTemplateSel = el('select'); svcTemplateSel.style.flex = '1'; svcTemplateSel.style.minWidth = '160px';
+      var svcTemplateSel = el('select'); svcTemplateSel.style.flex = '1'; svcTemplateSel.style.minWidth = '160px'; svcTemplateSel.setAttribute('aria-label', "Service");
       var activeTemplates = state.templates.filter(function (t) { return t.is_active; });
       activeTemplates.slice().sort(function (a, b) { return a.title.localeCompare(b.title); })
         .forEach(function (t) { svcTemplateSel.appendChild(new Option(t.title, t.id)); });
-      var svcAssigneeSel = el('select'); svcAssigneeSel.style.width = 'auto';
+      var svcAssigneeSel = el('select'); svcAssigneeSel.style.width = 'auto'; svcAssigneeSel.setAttribute('aria-label', "Assignee");
       svcAssigneeSel.appendChild(new Option('— Assignee —', ''));
       state.profiles.filter(function (p) { return p.is_active; }).forEach(function (p) { svcAssigneeSel.appendChild(new Option(p.full_name, p.id)); });
-      var svcReviewerSel = el('select'); svcReviewerSel.style.width = 'auto';
+      var svcReviewerSel = el('select'); svcReviewerSel.style.width = 'auto'; svcReviewerSel.setAttribute('aria-label', "Reviewer");
       svcReviewerSel.appendChild(new Option('— Reviewer —', ''));
       state.profiles.filter(function (p) { return p.is_active && (p.role === 'admin' || p.role === 'reviewer'); }).forEach(function (p) { svcReviewerSel.appendChild(new Option(p.full_name, p.id)); });
       var svcStartInput = el('input'); svcStartInput.type = 'text'; svcStartInput.placeholder = 'Start period (optional)'; svcStartInput.style.width = 'auto';
@@ -5382,7 +5682,7 @@
     var notesCard = el('div', 'card');
     var notesH2 = el('h2'); notesH2.textContent = 'Notes'; notesCard.appendChild(notesH2);
     if (isAdmin()) {
-      var notesInput = el('textarea'); notesInput.rows = 3; notesInput.value = c.notes || '';
+      var notesInput = el('textarea'); notesInput.rows = 3; notesInput.value = c.notes || ''; notesInput.setAttribute('aria-label', "Client notes");
       notesCard.appendChild(notesInput);
       var saveNotesBtn = el('button', 'btn btn-outline btn-sm'); saveNotesBtn.type = 'button'; saveNotesBtn.textContent = 'Save Notes'; saveNotesBtn.style.marginTop = '10px';
       saveNotesBtn.addEventListener('click', async function () {
@@ -5467,11 +5767,11 @@
     openModal(wrap);
   }
 
-  // Passwords are fetched decrypted from the get_client_credentials RPC
-  // (which itself checks the caller is admin/reviewer before decrypting —
-  // see the SQL) but stay masked on screen until explicitly revealed, same
-  // convention as a real password manager, so a shoulder-surf or screen
-  // share doesn't expose them by default.
+  // The list comes from list_client_credentials WITHOUT passwords; each
+  // password is fetched one at a time from reveal_client_credential (which
+  // checks the caller is admin/reviewer before decrypting — see the SQL)
+  // only when someone clicks Reveal, same convention as a real password
+  // manager. Closing the dialog clears it (see closeModal).
   async function openClientCredentialsModal(c) {
     var wrap = el('div');
     var head = el('div', 'modal-head');
@@ -6374,6 +6674,11 @@
         internal_offset_days: internalOffsetInput.value.trim() ? parseInt(internalOffsetInput.value, 10) : null,
       }).eq('id', t.id);
       if (res.error) { saveBtn.disabled = false; toast('Could not save: ' + res.error.message, true); return; }
+      // Replace the checklist as delete-then-insert, but keep a copy of the
+      // old rows first: if the insert fails, they're put back so a failed
+      // save can never leave the template with an empty checklist.
+      var oldRes = await sb.from('service_template_items').select('*').eq('template_id', t.id);
+      if (oldRes.error) { saveBtn.disabled = false; toast('Template saved, but checklist could not be updated: ' + oldRes.error.message, true); return; }
       var delRes = await sb.from('service_template_items').delete().eq('template_id', t.id);
       if (delRes.error) { saveBtn.disabled = false; toast('Template saved, but checklist could not be updated: ' + delRes.error.message, true); return; }
       var rows = checklistEditor.getRows().map(function (r) {
@@ -6381,7 +6686,14 @@
       });
       if (rows.length) {
         var itemsRes = await sb.from('service_template_items').insert(rows);
-        if (itemsRes.error) { saveBtn.disabled = false; toast('Template saved, but checklist could not be updated: ' + itemsRes.error.message, true); return; }
+        if (itemsRes.error) {
+          var restoreRes = (oldRes.data || []).length ? await sb.from('service_template_items').insert(oldRes.data) : { error: null };
+          saveBtn.disabled = false;
+          toast(restoreRes.error
+            ? 'Checklist update failed AND the old checklist could not be restored -- re-enter it before using this template. (' + itemsRes.error.message + ')'
+            : 'Template saved, but the checklist change failed, so the previous checklist was kept: ' + itemsRes.error.message, true);
+          return;
+        }
       }
       saveBtn.disabled = false;
       closeModal();
@@ -6560,7 +6872,7 @@
     var categorySel = el('select'); categorySel.style.width = 'auto';
     categorySel.appendChild(new Option('All Categories', ''));
     FIRM_CATEGORIES.forEach(function (c) { categorySel.appendChild(new Option(c, c)); });
-    var statusSel = el('select'); statusSel.style.width = 'auto';
+    var statusSel = el('select'); statusSel.style.width = 'auto'; statusSel.setAttribute('aria-label', "Status");
     // Default ('') means "open" (not completed) — completed work stays
     // reachable via the explicit "Completed" option or "All Statuses",
     // per "default view should emphasize open work."
@@ -6574,8 +6886,8 @@
     projectSel.appendChild(new Option('All Projects', ''));
     state.projects.slice().sort(function (a, b) { return a.name.localeCompare(b.name); })
       .forEach(function (p) { projectSel.appendChild(new Option(p.name + (p.status === 'archived' ? ' (archived)' : ''), p.id)); });
-    var dueFromInput = el('input'); dueFromInput.type = 'date'; dueFromInput.style.width = 'auto';
-    var dueToInput = el('input'); dueToInput.type = 'date'; dueToInput.style.width = 'auto';
+    var dueFromInput = el('input'); dueFromInput.type = 'date'; dueFromInput.style.width = 'auto'; dueFromInput.setAttribute('aria-label', "Due from");
+    var dueToInput = el('input'); dueToInput.type = 'date'; dueToInput.style.width = 'auto'; dueToInput.setAttribute('aria-label', "Due to");
     var dueToLabel = el('span'); dueToLabel.textContent = 'to'; dueToLabel.style.cssText = 'font-size:.8rem;color:var(--ink-soft);';
 
     [searchInput, ownerSel, categorySel, projectSel, statusSel, prioritySel].forEach(function (elm) { filterRow.appendChild(elm); });
@@ -6621,7 +6933,9 @@
       onFilterChange(true);
     });
 
+    var refreshSeq = 0;
     async function refresh() {
+      var seq = ++refreshSeq;
       clear(resultsWrap);
       var loading = el('div', 'empty-note'); loading.textContent = 'Loading…'; resultsWrap.appendChild(loading);
 
@@ -6666,6 +6980,7 @@
       }
 
       var res = await query;
+      if (seq !== refreshSeq) return; // a newer filter change took over
       clear(resultsWrap);
       if (res.error) {
         var errBox = el('div', 'empty-note'); errBox.textContent = 'Could not load Firm Work: ' + res.error.message;
@@ -6685,6 +7000,7 @@
       // One extra query for the latest update per item — same "load
       // once, cheap at this org's size" pattern as loadWaitingSummaries().
       var commentsRes = await sb.from('work_comments').select('*').in('work_item_id', items.map(function (w) { return w.id; })).order('created_at', { ascending: false });
+      if (seq !== refreshSeq) return; // a newer filter change took over
       var latestByItem = {};
       (commentsRes.data || []).forEach(function (c) { if (!latestByItem[c.work_item_id]) latestByItem[c.work_item_id] = c; });
 
@@ -6917,8 +7233,7 @@
   // shows, so no canEdit gating is needed here at all.
   // ============================================================
   async function renderFirmWorkDetail(id) {
-    var main = qs('#main');
-    clear(main);
+    var main = freshPage();
     var loading = el('div', 'empty-note'); loading.textContent = 'Loading…';
     main.appendChild(loading);
 
@@ -6998,7 +7313,7 @@
     // Status — every active teammate may change it (peer model, Task 16).
     var statusWrap = el('div', 'f');
     var statusLabel = el('label'); statusLabel.textContent = 'Status'; statusWrap.appendChild(statusLabel);
-    var statusSel = el('select');
+    var statusSel = el('select'); statusSel.setAttribute('aria-label', "Status");
     FIRM_STATUSES.forEach(function (s) { statusSel.appendChild(new Option(STATUS_LABELS[s], s)); });
     statusSel.value = work.status;
     statusWrap.appendChild(statusSel);
@@ -7169,7 +7484,7 @@
       row.appendChild(who); row.appendChild(body);
       updatesCard.appendChild(row);
     });
-    var typeSel = el('select'); typeSel.style.cssText = 'width:auto;margin-top:12px;';
+    var typeSel = el('select'); typeSel.style.cssText = 'width:auto;margin-top:12px;'; typeSel.setAttribute('aria-label', "Update type");
     typeSel.appendChild(new Option('No type', ''));
     Object.keys(UPDATE_TYPE_LABELS).forEach(function (t) { typeSel.appendChild(new Option(UPDATE_TYPE_LABELS[t], t)); });
     updatesCard.appendChild(typeSel);
@@ -7486,6 +7801,8 @@
         var delBtn = el('button', 'todo-del'); delBtn.type = 'button'; delBtn.textContent = '×'; delBtn.title = 'Delete'; delBtn.setAttribute('aria-label', 'Delete');
         delBtn.addEventListener('click', async function (e) {
           e.preventDefault();
+          var sure = await confirmAction({ title: 'Delete this to-do?', message: '“' + t.text + '” will be removed. This can\'t be undone.', confirmLabel: 'Delete', danger: true });
+          if (!sure) return;
           var r = await sb.from('personal_todos').delete().eq('id', t.id);
           if (r.error) { toast('Could not delete: ' + r.error.message, true); return; }
           refresh();
@@ -7732,7 +8049,13 @@
     var d = new Date(utcMs);
     return isNaN(d.getTime()) ? null : d.toISOString();
   }
-  function csvCell(value) { value = value == null ? '' : String(value); return '"' + value.replace(/"/g, '""') + '"'; }
+  // A cell starting with = + - @ (or a tab/CR) is run as a formula by
+  // Excel/Sheets; prefix it with ' so exported names can never execute.
+  function csvCell(value) {
+    value = value == null ? '' : String(value);
+    if (/^[=+\-@\t\r]/.test(value)) value = "'" + value;
+    return '"' + value.replace(/"/g, '""') + '"';
+  }
   function nepalCsvDateTime(iso) {
     if (!iso) return '';
     var d = new Date(iso); if (isNaN(d.getTime())) return '';
@@ -7769,10 +8092,14 @@
   }
   async function loadAttendanceEntries(monthKey, personId) {
     var b = attendanceMonthBounds(monthKey);
-    var q = sb.from('attendance_entries').select('*').gte('work_date', b.start).lt('work_date', b.next).order('work_date', { ascending: true });
-    if (!isAdmin()) q = q.eq('user_id', state.user.id);
-    else if (personId && personId !== '__all__') q = q.eq('user_id', personId);
-    var res = await q; if (res.error) { toast('Could not load attendance: ' + res.error.message, true); return []; } return res.data || [];
+    // Paged: an "All staff" month can pass Supabase's 1,000-row cap.
+    var res = await fetchAllRows(function () {
+      var q = sb.from('attendance_entries').select('*').gte('work_date', b.start).lt('work_date', b.next).order('work_date', { ascending: true });
+      if (!isAdmin()) q = q.eq('user_id', state.user.id);
+      else if (personId && personId !== '__all__') q = q.eq('user_id', personId);
+      return q;
+    });
+    if (res.error) { toast('Could not load attendance: ' + res.error.message, true); return []; } return res.data;
   }
   // Returns every one of today's sessions (not just one) -- multiple
   // punch-in/punch-out cycles per day are allowed; callers derive the
@@ -7780,7 +8107,7 @@
   // array themselves.
   async function loadTodayAttendance() {
     var res = await sb.from('attendance_entries').select('*').eq('user_id', state.user.id).eq('work_date', attendanceTodayDateStr()).order('punched_in_at', { ascending: true });
-    if (res.error) return []; return res.data || [];
+    if (res.error) { toast('Could not load today\'s attendance: ' + res.error.message, true); return []; } return res.data || [];
   }
   function todaySessionsSummary(entries) {
     var openEntry = entries.filter(function (e) { return !e.punched_out_at; })[0] || null;
@@ -8325,7 +8652,7 @@
       var tdDes = el('td'); tdDes.textContent = p2.designation || '—'; tr.appendChild(tdDes);
 
       var tdRole = el('td');
-      var roleSel = el('select', 'role-select');
+      var roleSel = el('select', 'role-select'); roleSel.setAttribute('aria-label', "Role");
       ['employee', 'reviewer', 'admin'].forEach(function (r) { roleSel.appendChild(new Option(r.charAt(0).toUpperCase() + r.slice(1), r)); });
       roleSel.value = p2.role;
       roleSel.disabled = isSelf;
