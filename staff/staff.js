@@ -216,6 +216,8 @@
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.04 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.04-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.04H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.04 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1.04-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.04 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1.04H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1.04z"/>',
     briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="3" y1="13" x2="21" y2="13"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+    columns: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',
+    grid: '<rect x="3" y="3" width="18" height="18" rx="1"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="9" x2="9" y2="21"/><line x1="15" y1="9" x2="15" y2="21"/>',
     menu: '<line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>',
     close: '<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>',
     // Shell audit issue 6: "Website Content Admin" used the same gear as
@@ -660,7 +662,7 @@
     if (!document.body.classList.contains('nav-drawer-open')) return;
     if (e.key === 'Escape') { closeNavDrawer(); return; }
     if (e.key !== 'Tab') return;
-    var focusable = Array.prototype.slice.call(qs('#sidebar').querySelectorAll('button')).concat([qs('#navCloseBtn')]);
+    var focusable = Array.prototype.slice.call(qs('#sidebar').querySelectorAll('button, a[href]')).concat([qs('#navCloseBtn')]);
     if (!focusable.length) return;
     var first = focusable[0];
     var last = focusable[focusable.length - 1];
@@ -1516,7 +1518,7 @@
       renderAndFocus();
       return;
     }
-    var known = ['today', 'search', 'my-work', 'team', 'since-last-seen', 'review', 'all-work', 'manager', 'reports', 'periods', 'todo', 'firm-work', 'clients', 'attendance', 'directory', 'profile', 'templates', 'staff', 'settings'];
+    var known = ['today', 'planner', 'board', 'workload', 'search', 'my-work', 'team', 'since-last-seen', 'review', 'all-work', 'manager', 'reports', 'periods', 'todo', 'firm-work', 'clients', 'attendance', 'directory', 'profile', 'templates', 'staff', 'settings'];
     state.view = known.indexOf(hash) !== -1 ? hash : 'today';
     renderAndFocus();
   }
@@ -1676,34 +1678,50 @@
       nav.appendChild(a);
     }
 
-    // Roughly the "Today, My Work, Client Work, Firm Work, Team, Reports,
-    // Personal, Admin" hierarchy: 7 destinations for most roles, 8 for
-    // admin — down from 18 flat entries, with nothing removed (every old
-    // destination is still one click away, just as a page-level tab now).
-    group('Workspace');
-    item('today', 'Today', 'sun');
-    // Work detail belongs to the Client Work group (groupIsActive), so My
-    // Work no longer lights up alongside it -- one active row at a time.
+    // December 2026 redesign: planning first. "Plan" holds the four
+    // planning screens (My Day, Planner, Board, Workload); "Work" keeps
+    // the list destinations; everything else is unchanged and still one
+    // click away as a page-level tab.
+    var brand = el('button', 'side-brand'); brand.type = 'button';
+    brand.setAttribute('aria-label', 'Maven Work Desk — My Day');
+    var bimg = el('img'); bimg.src = '/images/logo-icon.png'; bimg.alt = '';
+    bimg.addEventListener('error', function () { bimg.remove(); }, { once: true });
+    var btxt = el('span'); btxt.textContent = 'Work Desk';
+    var bsm = el('small'); bsm.textContent = 'MAVEN CONSULTANCY'; btxt.appendChild(bsm);
+    brand.appendChild(bimg); brand.appendChild(btxt);
+    brand.addEventListener('click', function () { closeNavDrawer(); goto('today'); });
+    nav.appendChild(brand);
+    var newBtn = el('button', 'side-new'); newBtn.type = 'button';
+    newBtn.setAttribute('aria-haspopup', 'menu');
+    newBtn.appendChild(icon('plus'));
+    newBtn.appendChild(document.createTextNode('New'));
+    newBtn.addEventListener('click', function () { openNewMenu(newBtn); });
+    nav.appendChild(newBtn);
+
+    group('Plan');
+    item('today', 'My Day', 'sun');
+    item('planner', 'Planner', 'calendar');
+    item('board', 'Board', 'columns');
+    if (isReviewerOrAdmin()) item('workload', 'Workload', 'grid');
+
+    group('Work');
     item('my-work', 'My Work', 'clipboard', state.view === 'my-work');
     groupNavItem('clientWork');
     groupNavItem('firmWork');
 
-    group('Team & Reporting');
+    group('Team');
     groupNavItem('team');
     groupNavItem('reports');
 
-    group('Personal');
+    group('You');
     groupNavItem('personal');
 
     if (isAdmin()) {
-      group('Administration');
+      group('Admin');
       groupNavItem('admin');
-      // Shell audit issue 7: at 220px wide the sidebar leaves ~148px of
-      // text room and "Website Content Admin" measured ~150px -- it wrapped
-      // by about two pixels, breaking the column's row height and leaving
-      // its icon centred across two lines.
       externalItem('Content Admin', '/admin/', 'globe');
     }
+    renderTabbar();
   }
 
   // The page-level tab row for a grouped destination (Client Work, Firm
@@ -1739,6 +1757,9 @@
     var groupKey = VIEW_TO_GROUP[state.view];
     if (groupKey) renderGroupTabs(main, groupKey);
     if (state.view === 'today') return renderTodayPage(main);
+    if (state.view === 'planner') return renderPlannerPage(main);
+    if (state.view === 'board') return renderBoardPage(main);
+    if (state.view === 'workload') return isReviewerOrAdmin() ? renderWorkloadPage(main) : renderTodayPage(main);
     if (state.view === 'search') return renderSearchPage(main, state.searchQuery || '');
     if (state.view === 'my-work') return renderWorkListView(main, 'My Work', 'mine');
     if (state.view === 'team') return renderTeamPage(main);
@@ -1822,46 +1843,264 @@
     await refresh();
   }
 
+  // ============================================================
+  // Planning (December 2026 redesign): My Day, Planner (week/month
+  // calendar), Board (drag between statuses) and Workload (who has what,
+  // when). Everything here reads through the same loaders as the rest of
+  // the app (loadWork / loadAllFirmWork, so RLS decides what each person
+  // can see) and writes through the same paths (changeClientStatus for
+  // Client Work status, a plain update for Firm Work and due dates) — the
+  // database's guard_work_item_update() remains the real enforcement for
+  // every drag and drop.
+  // ============================================================
+  var PLAN_PREFS_KEY = 'maven-desk-plan-v1';
+  var planPrefs = (function () {
+    var d = { calMode: 'month', calAnchor: null, calWho: null, calScope: 'all', calClient: '', showFiling: true, boardScope: 'client', boardWho: null, boardClient: '', wlDays: 14 };
+    try { var saved = JSON.parse(localStorage.getItem(PLAN_PREFS_KEY) || '{}'); Object.keys(saved).forEach(function (k) { if (k in d) d[k] = saved[k]; }); } catch (e) { /* private mode */ }
+    return d;
+  })();
+  function savePlanPrefs() {
+    try { localStorage.setItem(PLAN_PREFS_KEY, JSON.stringify(planPrefs)); } catch (e) { /* ignore */ }
+  }
+  var CLIENT_BOARD_STATUSES = ['to_do', 'in_progress', 'waiting_for_client', 'ready_for_review', 'changes_required', 'approved', 'ready_to_submit', 'completed'];
+  var DOW_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  function parseDay(s) { return new Date(s + 'T00:00:00'); }
+  function addDays(s, n) { var d = parseDay(s); d.setDate(d.getDate() + n); return localDateStr(d); }
+  function startOfWeek(s) { var d = parseDay(s); d.setDate(d.getDate() - d.getDay()); return localDateStr(d); }
+  function isSaturday(s) { return parseDay(s).getDay() === 6; }
+  function dayLabel(s, opts) { return parseDay(s).toLocaleDateString('en-US', opts || { weekday: 'short', month: 'short', day: 'numeric' }); }
+  function relativeDayLabel(s) {
+    var today = localDateStr();
+    if (s === today) return 'Today';
+    if (s === addDays(today, 1)) return 'Tomorrow';
+    if (s < today) {
+      var n = Math.round((parseDay(today) - parseDay(s)) / 86400000);
+      return n + 'd late';
+    }
+    var diff = Math.round((parseDay(s) - parseDay(today)) / 86400000);
+    if (diff < 7) return DOW_SHORT[parseDay(s).getDay()];
+    return dayLabel(s, { month: 'short', day: 'numeric' });
+  }
+  function isOpen(w) { return w.status !== 'completed'; }
+  // Client Work can be "overdue" in the compliance sense; a missed Firm
+  // Work target is a scheduling signal and is never painted red (see
+  // firmWorkRow's own note) — the planning views keep that distinction.
+  function isClientOverdue(w) { return w.work_scope !== 'firm' && isOverdue(w); }
+  function workTitleLine(w) {
+    if (w.work_scope === 'firm') return w.title;
+    var tmpl = templateById(w.service_template_id);
+    return w.title || (tmpl ? tmpl.title : 'Client work');
+  }
+  function workSubLine(w) {
+    if (w.work_scope === 'firm') {
+      var project = w.project_id ? projectById(w.project_id) : null;
+      return (w.firm_category || 'Firm Work') + (project ? ' · ' + project.name : '');
+    }
+    return clientName(w.client_id) + (w.period ? ' · ' + w.period : '');
+  }
+  function openWorkItem(w) { if (w.work_scope === 'firm') gotoFirmWork(w.id); else gotoWork(w.id); }
+  async function loadPlanItems() {
+    var res = await Promise.all([loadWork(isReviewerOrAdmin() ? 'all' : 'mine'), loadAllFirmWork()]);
+    return res[0].concat(res[1]);
+  }
+  function activeProfiles() {
+    return state.profiles.filter(function (p) { return p.is_active !== false; })
+      .slice().sort(function (a, b) { return (a.full_name || '').localeCompare(b.full_name || ''); });
+  }
+  // Who may move an item to another day. Firm Work: any active teammate
+  // (peer model). Client Work: its assignee, its assigned reviewer, or an
+  // admin — the same people Work Details' Edit button offers dates to.
+  function canReschedule(w) {
+    if (!isOpen(w)) return false;
+    if (w.work_scope === 'firm') return true;
+    return isAdmin() || w.assignee_id === state.user.id || (state.profile.role === 'reviewer' && w.reviewer_id === state.user.id);
+  }
+  // Statuses a Client Work card may be dropped on, mirroring Work Details'
+  // own status dropdown for the same person (admin: everything, with the
+  // audited override prompt if the database refuses; assigned reviewer:
+  // the normal transition map; assignee: the employee-settable subset).
+  function clientDropTargets(w) {
+    if (isAdmin()) {
+      return CLIENT_BOARD_STATUSES.filter(function (s) { return s !== 'ready_to_submit' || w.submission_required; });
+    }
+    var normal = validClientNextStatuses(w);
+    if (state.profile.role === 'reviewer' && w.reviewer_id === state.user.id) return normal;
+    if (w.assignee_id === state.user.id) return normal.filter(function (s) { return EMPLOYEE_STATUSES.indexOf(s) !== -1; });
+    return [];
+  }
+  function dropTargetsFor(w) {
+    if (w.work_scope === 'firm') return FIRM_STATUSES.slice();
+    return clientDropTargets(w);
+  }
+
+  // Compact card used by the calendar, the board and the workload list.
+  // opts: { statutory: true } renders a non-draggable filing-deadline
+  // marker; { draggable: 'date' | 'status' } enables the matching drag.
+  function workChip(w, opts) {
+    opts = opts || {};
+    var chip = el('button', 'wchip' + (w.work_scope === 'firm' ? ' is-firm' : '') + (isClientOverdue(w) && !opts.statutory ? ' is-overdue' : '') + (!isOpen(w) ? ' is-done' : '') + (opts.statutory ? ' is-statutory' : ''));
+    chip.type = 'button';
+    chip.setAttribute('data-status', w.status);
+    chip.setAttribute('data-id', w.id);
+    var t = el('span', 'wchip-title'); t.textContent = workTitleLine(w);
+    chip.appendChild(t);
+    var meta = el('span', 'wchip-meta');
+    meta.appendChild(avatarFor(w.assignee_id, 'avatar-sm'));
+    var sub = el('span'); sub.textContent = opts.statutory ? clientName(w.client_id) : workSubLine(w);
+    sub.style.overflow = 'hidden'; sub.style.textOverflow = 'ellipsis';
+    meta.appendChild(sub);
+    var flagText = opts.statutory ? 'Filing' : isClientOverdue(w) ? 'Overdue' : w.work_scope === 'firm' ? 'Firm' : '';
+    if (flagText) { var flag = el('span', 'wchip-flag'); flag.textContent = flagText; meta.appendChild(flag); }
+    chip.appendChild(meta);
+    chip.title = workTitleLine(w) + ' — ' + (STATUS_LABELS[w.status] || w.status) + ' — ' + profileName(w.assignee_id);
+    chip.setAttribute('aria-label', (opts.statutory ? 'Filing deadline: ' : '') + workTitleLine(w) + ', ' + workSubLine(w) + ', ' + (STATUS_LABELS[w.status] || w.status) + ', ' + profileName(w.assignee_id));
+    chip.addEventListener('click', function () { openWorkItem(w); });
+    if (opts.draggable) {
+      chip.draggable = true;
+      chip.addEventListener('dragstart', function (e) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', w.id);
+        dragState.item = w; dragState.kind = opts.draggable;
+        chip.classList.add('is-dragging');
+        if (opts.onDragStart) opts.onDragStart(w);
+      });
+      chip.addEventListener('dragend', function () {
+        chip.classList.remove('is-dragging');
+        dragState.item = null;
+        if (opts.onDragEnd) opts.onDragEnd(w);
+      });
+    }
+    return chip;
+  }
+  var dragState = { item: null, kind: null };
+
+  function itemsListModal(title, items, note) {
+    var wrap = el('div');
+    var head = el('div', 'modal-head');
+    var h2 = el('h2'); h2.textContent = title;
+    var closeBtn = el('button', 'btn btn-outline btn-sm'); closeBtn.type = 'button'; closeBtn.textContent = 'Close';
+    closeBtn.addEventListener('click', closeModal);
+    head.appendChild(h2); head.appendChild(closeBtn);
+    wrap.appendChild(head);
+    if (note) { var p = el('p', 'desc'); p.textContent = note; wrap.appendChild(p); }
+    if (!items.length) { var e = el('p', 'desc'); e.textContent = 'Nothing here.'; wrap.appendChild(e); }
+    items.forEach(function (w) {
+      var c = workChip(w);
+      c.addEventListener('click', function () { closeModal(); }, true);
+      wrap.appendChild(c);
+    });
+    openModal(wrap);
+  }
+
+  function planFilterSelect(label, options, value, onChange) {
+    var sel = el('select');
+    sel.setAttribute('aria-label', label);
+    options.forEach(function (o) { sel.appendChild(new Option(o[1], o[0])); });
+    sel.value = value;
+    if (sel.value !== value && options.length) sel.value = options[0][0];
+    sel.addEventListener('change', function () { onChange(sel.value); });
+    return sel;
+  }
+  function whoOptions() {
+    var opts = [['me', 'My work'], ['all', isReviewerOrAdmin() ? 'Everyone' : 'Everything I can see']];
+    if (isReviewerOrAdmin()) activeProfiles().forEach(function (p) { if (p.id !== state.user.id) opts.push([p.id, p.full_name]); });
+    return opts;
+  }
+  function filterByWho(items, who) {
+    if (who === 'me') return items.filter(function (w) { return w.assignee_id === state.user.id; });
+    if (who === 'all') return items;
+    return items.filter(function (w) { return w.assignee_id === who; });
+  }
+  function segmented(label, options, value, onChange) {
+    var seg = el('div', 'seg');
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', label);
+    options.forEach(function (o) {
+      var b = el('button'); b.type = 'button'; b.textContent = o[1];
+      var on = o[0] === value;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', String(on));
+      b.addEventListener('click', function () { onChange(o[0]); });
+      seg.appendChild(b);
+    });
+    return seg;
+  }
+
+  // ---------------- My Day ----------------
   async function renderTodayPage(main) {
+    var hero = el('section', 'myday-hero');
+    var left = el('div');
     var greeting = el('h1', 'greeting');
     var hour = new Date().getHours();
     greeting.textContent = (hour < 12 ? 'Good morning, ' : hour < 17 ? 'Good afternoon, ' : 'Good evening, ') + (state.profile.full_name || '').split(' ')[0];
-    main.appendChild(greeting);
+    left.appendChild(greeting);
     var dateLine = el('div', 'greeting-date');
-    dateLine.textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
-    main.appendChild(dateLine);
-
-    await renderTodayAttendanceBar(main);
+    dateLine.textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    left.appendChild(dateLine);
+    var summary = el('p', 'myday-summary'); summary.textContent = 'Getting your day ready…';
+    left.appendChild(summary);
+    hero.appendChild(left);
+    var right = el('div');
+    right.style.display = 'flex'; right.style.alignItems = 'center'; right.style.gap = '16px'; right.style.flexWrap = 'wrap';
+    var ring = el('div', 'progress-ring'); ring.setAttribute('role', 'img');
+    var ringText = el('span'); ringText.textContent = '—'; ring.appendChild(ringText);
+    right.appendChild(ring);
+    hero.appendChild(right);
+    main.appendChild(hero);
+    await renderTodayAttendanceBar(right);
 
     var loading = el('div', 'empty-note'); loading.textContent = 'Loading…';
     main.appendChild(loading);
-
-    var results = await Promise.all([loadWork('mine'), isReviewerOrAdmin() ? loadWork('review') : Promise.resolve([]), loadMyFirmWork()]);
-    var mine = results[0];
-    var reviewCount = results[1].length;
-    var firmMine = results[2];
-    // Guarded rather than a bare removeChild: if a hash navigation lands
-    // (e.g. a direct/shared link, or a notification click) before this
-    // page's own initial fetch resolves, a newer render may have already
-    // cleared #main out from under this one -- an unguarded removeChild
-    // on a node that's no longer main's child throws "not a child of
-    // this node" (found via Handbook Task 18's direct-link Playwright
-    // test, a real race, not new since only that test happened to await
-    // an immediate post-login hash change and check for console errors).
+    var results = await Promise.all([
+      loadWork('mine'),
+      isReviewerOrAdmin() ? loadWork('review') : Promise.resolve([]),
+      loadMyFirmWork(),
+      sb.from('personal_todos').select('*').eq('user_id', state.user.id).order('is_done').order('created_at', { ascending: false }),
+    ]);
     if (loading.parentNode) loading.parentNode.removeChild(loading);
+    var mine = results[0];
+    var reviewItems = results[1];
+    var firmMine = results[2];
+    var todos = (results[3] && results[3].data) || [];
 
-    var open = mine.filter(function (w) { return w.status !== 'completed'; });
-    var overdue = open.filter(isOverdue);
     var todayStr = localDateStr();
+    var open = mine.filter(isOpen);
+    var overdue = open.filter(isOverdue);
     var dueToday = open.filter(function (w) { return effectiveDue(w) === todayStr && !isOverdue(w); });
     var waiting = open.filter(function (w) { return w.status === 'waiting_for_client'; });
+    var firmOpen = firmMine.filter(isOpen);
 
+    // Hero summary + weekly progress (my items due in this Sun–Sat week).
+    var parts = [];
+    if (overdue.length) parts.push(overdue.length + ' overdue');
+    var firmToday = firmOpen.filter(function (w) { return w.internal_due_date === todayStr; });
+    if (dueToday.length + firmToday.length) parts.push((dueToday.length + firmToday.length) + ' due today');
+    if (waiting.length) parts.push(waiting.length + ' waiting on clients');
+    if (reviewItems.length) parts.push(reviewItems.length + ' to review');
+    clear(summary);
+    if (parts.length) {
+      summary.appendChild(document.createTextNode('You have '));
+      parts.forEach(function (p, i) {
+        var s = el('strong'); s.textContent = p; summary.appendChild(s);
+        if (i < parts.length - 2) summary.appendChild(document.createTextNode(', '));
+        else if (i === parts.length - 2) summary.appendChild(document.createTextNode(' and '));
+      });
+      summary.appendChild(document.createTextNode('.'));
+    } else {
+      summary.textContent = 'You are all caught up. Plan ahead in the Planner, or pick up something from the Board.';
+    }
+    var weekStart = startOfWeek(todayStr), weekEnd = addDays(weekStart, 6);
+    var weekAll = mine.concat(firmMine).filter(function (w) { var d = effectiveDue(w); return d && d >= weekStart && d <= weekEnd; });
+    var weekDone = weekAll.filter(function (w) { return !isOpen(w); }).length;
+    var pct = weekAll.length ? Math.round((weekDone / weekAll.length) * 100) : 100;
+    ring.style.setProperty('--p', String(pct));
+    ringText.textContent = pct + '%';
+    ring.setAttribute('aria-label', weekDone + ' of ' + weekAll.length + ' items due this week are done');
+    ring.title = 'This week: ' + weekDone + ' of ' + weekAll.length + ' done';
+
+    // Stat strip (each tile drills into the matching section).
     var strip = el('div', 'today-strip');
-    // Shell audit issue 3: these were plain <div>s wearing .card chrome --
-    // the same treatment as .task-row, which is clickable. Every stat
-    // already has a destination (the two sections rendered directly below,
-    // and the real 'review' view), so no new filter state is invented here.
-    // `target` is a view name (string) or { anchor } for a same-page jump.
     function stat(n, label, colorCls, target) {
       var interactive = n > 0 && target;
       var s = el(interactive ? 'button' : 'div', 'today-stat');
@@ -1887,74 +2126,100 @@
     stat(overdue.length, 'Overdue', 'n-red', { anchor: 'today-attention' });
     stat(dueToday.length, 'Due Today', null, { anchor: 'today-upcoming' });
     stat(waiting.length, 'Waiting', 'n-amber', { anchor: 'today-attention' });
-    if (isReviewerOrAdmin()) stat(reviewCount, 'Review', 'n-purple', 'review');
+    if (isReviewerOrAdmin()) stat(reviewItems.length, 'Review', 'n-purple', 'review');
     main.appendChild(strip);
 
-    // Needs Your Attention — overdue first, then anything I'm waiting on a
-    // client for, then anything a reviewer sent back. An item never
-    // appears twice even if it'd qualify for more than one reason.
+    // Week strip: the next seven days at a glance; a day opens the Planner.
+    var week = el('div', 'week-strip');
+    week.setAttribute('aria-label', 'Your next seven days');
+    var allMineOpen = open.concat(firmOpen);
+    for (var i = 0; i < 7; i++) {
+      (function (day) {
+        var dayItems = allMineOpen.filter(function (w) { return effectiveDue(w) === day; });
+        var filings = open.filter(function (w) { return w.external_due_date === day && w.external_due_date !== effectiveDue(w); });
+        var b = el('button', 'week-day' + (day === todayStr ? ' is-today' : ''));
+        b.type = 'button';
+        var sm = el('small'); sm.textContent = day === todayStr ? 'Today' : DOW_SHORT[parseDay(day).getDay()];
+        var big = el('strong'); big.textContent = String(parseDay(day).getDate());
+        var dots = el('span', 'wd-dots');
+        dayItems.slice(0, 8).forEach(function (w) { var d = el('i'); if (isClientOverdue(w)) d.className = 'is-overdue'; dots.appendChild(d); });
+        filings.slice(0, 4).forEach(function () { var d = el('i', 'is-statutory'); dots.appendChild(d); });
+        var cnt = el('span', 'wd-count'); cnt.textContent = dayItems.length ? dayItems.length + (dayItems.length === 1 ? ' item' : ' items') : 'Free';
+        b.appendChild(sm); b.appendChild(big); b.appendChild(dots); b.appendChild(cnt);
+        b.setAttribute('aria-label', dayLabel(day, { weekday: 'long', month: 'long', day: 'numeric' }) + ': ' + cnt.textContent + (filings.length ? ', ' + filings.length + ' filing deadline' + (filings.length === 1 ? '' : 's') : '') + ' — open in Planner');
+        b.addEventListener('click', function () {
+          planPrefs.calMode = 'week'; planPrefs.calAnchor = day; planPrefs.calWho = 'me'; savePlanPrefs();
+          goto('planner');
+        });
+        week.appendChild(b);
+      })(addDays(todayStr, i));
+    }
+    main.appendChild(week);
+
+    var grid = el('div', 'myday-grid');
+    var colA = el('div'); var colB = el('div');
+    grid.appendChild(colA); grid.appendChild(colB);
+    main.appendChild(grid);
+
+    // Needs Your Attention — overdue, then waiting on a client, then
+    // changes requested. An item never appears twice.
     var seen = {};
     var attention = [];
     overdue.forEach(function (w) { attention.push({ w: w, reason: 'overdue' }); seen[w.id] = true; });
     waiting.forEach(function (w) { if (!seen[w.id]) { attention.push({ w: w, reason: 'waiting' }); seen[w.id] = true; } });
     open.filter(function (w) { return w.status === 'changes_required'; }).forEach(function (w) { if (!seen[w.id]) { attention.push({ w: w, reason: 'changes' }); seen[w.id] = true; } });
-
     if (attention.length) {
       var waitingSummaries = await loadWaitingSummaries(waiting.map(function (w) { return w.id; }));
-      var h2a = el('div', 'section-h'); h2a.id = 'today-attention'; h2a.tabIndex = -1; h2a.textContent = 'Needs Your Attention';
-      main.appendChild(h2a);
-      attention.forEach(function (a) { main.appendChild(attentionRow(a.w, a.reason, waitingSummaries[a.w.id])); });
+      var pa = el('section', 'panel');
+      var pah = el('div', 'panel-head');
+      var h2a = el('h2'); h2a.id = 'today-attention'; h2a.tabIndex = -1; h2a.textContent = 'Needs Your Attention';
+      var ca = el('span', 'count'); ca.textContent = String(attention.length);
+      pah.appendChild(h2a); pah.appendChild(ca);
+      pa.appendChild(pah);
+      attention.forEach(function (a) { pa.appendChild(attentionRow(a.w, a.reason, waitingSummaries[a.w.id])); });
+      colA.appendChild(pa);
     }
 
-    // Upcoming — next 7 days, excluding anything already shown above.
-    var horizon = new Date(); horizon.setDate(horizon.getDate() + 7);
+    // Coming up — the next 7 days of my Client Work not already above.
+    var horizon = addDays(todayStr, 7);
     var upcoming = open.filter(function (w) {
       if (seen[w.id]) return false;
       var due = effectiveDue(w);
-      if (!due) return false;
-      var dt = new Date(due + 'T00:00:00');
-      return dt >= new Date(new Date().toDateString()) && dt <= horizon;
+      return due && due >= todayStr && due <= horizon;
     }).sort(compareByDue);
-
     if (upcoming.length) {
-      var h2b = el('div', 'section-h'); h2b.id = 'today-upcoming'; h2b.tabIndex = -1; h2b.style.marginTop = '22px'; h2b.textContent = 'Upcoming (Next 7 Days)';
-      main.appendChild(h2b);
-      var wrap = el('div', 'task-group');
-      upcoming.forEach(function (w) { wrap.appendChild(workRow(w)); });
-      main.appendChild(wrap);
+      var pu = el('section', 'panel');
+      var puh = el('div', 'panel-head');
+      var h2u = el('h2'); h2u.id = 'today-upcoming'; h2u.tabIndex = -1; h2u.textContent = 'Upcoming (Next 7 Days)';
+      var cu = el('span', 'count'); cu.textContent = String(upcoming.length);
+      var plannerLink = el('button', 'panel-link'); plannerLink.type = 'button'; plannerLink.textContent = 'Open Planner →';
+      plannerLink.addEventListener('click', function () { planPrefs.calMode = 'week'; planPrefs.calAnchor = todayStr; planPrefs.calWho = 'me'; savePlanPrefs(); goto('planner'); });
+      puh.appendChild(h2u); puh.appendChild(cu); puh.appendChild(plannerLink);
+      pu.appendChild(puh);
+      upcoming.forEach(function (w) { pu.appendChild(planLine(w)); });
+      colA.appendChild(pu);
     }
 
-    // Task 23: Firm Work's own "next actions" — clearly separated from
-    // Client Work compliance urgency above, both by its own heading (with
-    // the same gold FIRM badge used everywhere else Firm Work appears
-    // alongside Client Work) and by never reusing isOverdue()/
-    // attentionRow()'s red styling. A missed Firm target is a scheduling
-    // signal, not a statutory breach — see firmWorkRow()'s own note on
-    // this. Deliberately narrow (blocked + due this week only, not the
-    // full Firm Work list) so Today stays a "what do I do next" screen,
-    // not a second Firm Work list page.
-    var firmOpen = firmMine.filter(function (w) { return w.status !== 'completed'; });
+    // Firm Work — Next Actions: blocked + targets due this week. Kept in
+    // its own section with the FIRM tag and never painted red.
     var firmBlocked = firmOpen.filter(function (w) { return w.status === 'blocked'; });
-    var firmHorizon = new Date(); firmHorizon.setDate(firmHorizon.getDate() + 7);
     var firmApproaching = firmOpen.filter(function (w) {
-      if (w.status === 'blocked' || !w.internal_due_date) return false;
-      var dt = new Date(w.internal_due_date + 'T00:00:00');
-      return dt <= firmHorizon;
+      return w.status !== 'blocked' && w.internal_due_date && w.internal_due_date <= horizon;
     }).sort(compareByDue);
-
     if (firmBlocked.length || firmApproaching.length) {
-      var h2f = el('div', 'section-h section-h-firm'); h2f.style.marginTop = '22px';
+      var pf = el('section', 'panel');
+      var h2f = el('div', 'section-h section-h-firm');
       h2f.appendChild(document.createTextNode('Firm Work — Next Actions '));
       var firmTag = el('span', 'badge badge-scope-firm'); firmTag.textContent = 'FIRM';
       h2f.appendChild(firmTag);
-      main.appendChild(h2f);
+      pf.appendChild(h2f);
       if (firmBlocked.length) {
         var blockedWrap = el('div', 'task-group');
         var h3bl = el('h3'); h3bl.appendChild(document.createTextNode('Blocked '));
         var cbl = el('span', 'count'); cbl.textContent = String(firmBlocked.length); h3bl.appendChild(cbl);
         blockedWrap.appendChild(h3bl);
         firmBlocked.forEach(function (w) { blockedWrap.appendChild(firmWorkRow(w)); });
-        main.appendChild(blockedWrap);
+        pf.appendChild(blockedWrap);
       }
       if (firmApproaching.length) {
         var approachWrap = el('div', 'task-group');
@@ -1962,15 +2227,631 @@
         var cap = el('span', 'count'); cap.textContent = String(firmApproaching.length); h3ap.appendChild(cap);
         approachWrap.appendChild(h3ap);
         firmApproaching.forEach(function (w) { approachWrap.appendChild(firmWorkRow(w)); });
-        main.appendChild(approachWrap);
+        pf.appendChild(approachWrap);
       }
+      colA.appendChild(pf);
     }
 
     if (!attention.length && !upcoming.length && !firmBlocked.length && !firmApproaching.length) {
+      var emptyPanel = el('section', 'panel');
       var empty = el('div', 'empty-note'); empty.appendChild(icon('check')); empty.appendChild(document.createTextNode('Nothing needs your attention right now.'));
-      main.appendChild(empty);
+      emptyPanel.appendChild(empty);
+      colA.appendChild(emptyPanel);
     }
+
+    // Right column: review queue (reviewers/admins) and personal to-dos.
+    if (isReviewerOrAdmin()) {
+      var pr = el('section', 'panel');
+      var prh = el('div', 'panel-head');
+      var h2r = el('h2'); h2r.textContent = 'Waiting for your review';
+      var cr = el('span', 'count'); cr.textContent = String(reviewItems.length);
+      var rl = el('button', 'panel-link'); rl.type = 'button'; rl.textContent = 'Review Queue →';
+      rl.addEventListener('click', function () { goto('review'); });
+      prh.appendChild(h2r); prh.appendChild(cr); prh.appendChild(rl);
+      pr.appendChild(prh);
+      if (!reviewItems.length) { var re = el('div', 'empty-note'); re.textContent = 'Nothing waiting for review.'; pr.appendChild(re); }
+      reviewItems.slice().sort(compareByDue).slice(0, 6).forEach(function (w) { pr.appendChild(planLine(w, 'Review →')); });
+      colB.appendChild(pr);
+    }
+    colB.appendChild(myDayTodoPanel(todos));
   }
+
+  // One line in a My Day list: when · what · next action.
+  function planLine(w, actionText) {
+    var row = el('div', 'plan-line');
+    row.setAttribute('role', 'link');
+    row.tabIndex = 0;
+    var due = effectiveDue(w);
+    var when = el('span', 'pl-when' + (isClientOverdue(w) ? ' is-overdue' : due === localDateStr() ? ' is-today' : ''));
+    when.textContent = due ? relativeDayLabel(due) : '—';
+    var body = el('span', 'pl-body');
+    var strong = el('strong'); strong.textContent = workTitleLine(w);
+    var small = el('small'); small.textContent = workSubLine(w);
+    body.appendChild(strong); body.appendChild(small);
+    var badge = el('span', 'badge badge-' + w.status); badge.textContent = STATUS_LABELS[w.status] || w.status;
+    var action = el('span', 'pl-action'); action.textContent = actionText || (w.work_scope === 'firm' ? 'Open →' : nextActionLabel(w) + ' →');
+    row.appendChild(when); row.appendChild(body); row.appendChild(badge); row.appendChild(action);
+    function go() { openWorkItem(w); }
+    row.addEventListener('click', go);
+    row.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    return row;
+  }
+
+  function myDayTodoPanel(todos) {
+    var panel = el('section', 'panel');
+    var head = el('div', 'panel-head');
+    var h2 = el('h2'); h2.textContent = 'My To-Do';
+    var link = el('button', 'panel-link'); link.type = 'button'; link.textContent = 'All →';
+    link.addEventListener('click', function () { goto('todo'); });
+    head.appendChild(h2); head.appendChild(link);
+    panel.appendChild(head);
+    var note = el('p', 'desc'); note.textContent = 'Private to you.'; note.style.marginTop = '-6px';
+    panel.appendChild(note);
+    var form = el('div', 'todo-quick');
+    var input = el('input'); input.type = 'text'; input.placeholder = 'Add a reminder…'; input.setAttribute('aria-label', 'New to-do');
+    var add = el('button', 'btn btn-sm'); add.type = 'button'; add.appendChild(icon('plus')); add.appendChild(document.createTextNode('Add'));
+    form.appendChild(input); form.appendChild(add);
+    panel.appendChild(form);
+    var list = el('div');
+    panel.appendChild(list);
+    function draw(items) {
+      clear(list);
+      var openItems = items.filter(function (t) { return !t.is_done; });
+      if (!openItems.length) { var e = el('div', 'empty-note'); e.textContent = 'No reminders. Add one above.'; list.appendChild(e); return; }
+      openItems.slice(0, 8).forEach(function (t) {
+        var row = el('label', 'todo-line');
+        var cb = el('input'); cb.type = 'checkbox'; cb.checked = !!t.is_done;
+        cb.addEventListener('change', async function () {
+          var r = await sb.from('personal_todos').update({ is_done: cb.checked }).eq('id', t.id);
+          if (r.error) { toast('Could not update: ' + r.error.message, true); cb.checked = !cb.checked; return; }
+          t.is_done = cb.checked;
+          row.classList.toggle('done', cb.checked);
+        });
+        var span = el('span'); span.textContent = t.text;
+        row.appendChild(cb); row.appendChild(span);
+        list.appendChild(row);
+      });
+    }
+    draw(todos);
+    async function addItem() {
+      var text = input.value.trim();
+      if (!text) return;
+      add.disabled = true;
+      var r = await sb.from('personal_todos').insert({ user_id: state.user.id, text: text }).select().single();
+      add.disabled = false;
+      if (r.error) { toast('Could not add: ' + r.error.message, true); return; }
+      input.value = '';
+      todos.unshift(r.data || { id: 'tmp-' + Date.now(), text: text, is_done: false });
+      draw(todos);
+    }
+    add.addEventListener('click', addItem);
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') addItem(); });
+    return panel;
+  }
+
+  // ---------------- Planner (week / month calendar) ----------------
+  async function renderPlannerPage(main) {
+    var todayStr = localDateStr();
+    if (!planPrefs.calAnchor) planPrefs.calAnchor = todayStr;
+    if (!planPrefs.calWho) planPrefs.calWho = isReviewerOrAdmin() ? 'all' : 'me';
+    var head = el('div', 'plan-head');
+    var hl = el('div');
+    var h1 = el('h1'); h1.textContent = 'Planner';
+    var sub = el('div', 'plan-sub'); sub.textContent = 'Every internal target and filing deadline on one calendar. Drag a card to another day to reschedule it.';
+    hl.appendChild(h1); hl.appendChild(sub);
+    head.appendChild(hl);
+    var newBtn = el('button', 'btn btn-sm'); newBtn.type = 'button'; newBtn.appendChild(icon('plus')); newBtn.appendChild(document.createTextNode('New'));
+    newBtn.addEventListener('click', function () { openNewMenu(newBtn); });
+    head.appendChild(newBtn);
+    main.appendChild(head);
+
+    var toolbar = el('div', 'plan-toolbar');
+    main.appendChild(toolbar);
+    var body = el('div');
+    main.appendChild(body);
+    var loading = el('div', 'empty-note'); loading.textContent = 'Loading…'; body.appendChild(loading);
+    var allItems = await loadPlanItems();
+
+    function rerender() { savePlanPrefs(); draw(); }
+    function draw() {
+      clear(toolbar); clear(body);
+      var nav = el('div', 'plan-nav');
+      var prev = el('button', 'btn btn-icon'); prev.type = 'button'; prev.setAttribute('aria-label', planPrefs.calMode === 'week' ? 'Previous week' : 'Previous month'); prev.appendChild(icon('chevronRight')); prev.firstChild.style.transform = 'rotate(180deg)';
+      var next = el('button', 'btn btn-icon'); next.type = 'button'; next.setAttribute('aria-label', planPrefs.calMode === 'week' ? 'Next week' : 'Next month'); next.appendChild(icon('chevronRight'));
+      var todayBtn = el('button', 'btn btn-outline btn-sm'); todayBtn.type = 'button'; todayBtn.textContent = 'Today';
+      prev.addEventListener('click', function () { shift(-1); });
+      next.addEventListener('click', function () { shift(1); });
+      todayBtn.addEventListener('click', function () { planPrefs.calAnchor = todayStr; rerender(); });
+      nav.appendChild(prev); nav.appendChild(next); nav.appendChild(todayBtn);
+      toolbar.appendChild(nav);
+      var range = el('div', 'plan-range');
+      range.setAttribute('aria-live', 'polite');
+      toolbar.appendChild(range);
+      toolbar.appendChild(segmented('Calendar view', [['week', 'Week'], ['month', 'Month']], planPrefs.calMode, function (v) { planPrefs.calMode = v; rerender(); }));
+      var spacer = el('div', 'spacer'); toolbar.appendChild(spacer);
+      toolbar.appendChild(planFilterSelect('Whose work', whoOptions(), planPrefs.calWho, function (v) { planPrefs.calWho = v; rerender(); }));
+      toolbar.appendChild(planFilterSelect('Work type', [['all', 'Client + Firm'], ['client', 'Client Work'], ['firm', 'Firm Work']], planPrefs.calScope, function (v) { planPrefs.calScope = v; rerender(); }));
+      if (planPrefs.calScope !== 'firm') {
+        var clientOpts = [['', 'All clients']].concat(state.clients.filter(function (c) { return c.is_active; }).map(function (c) { return [c.id, c.name]; }));
+        toolbar.appendChild(planFilterSelect('Client', clientOpts, planPrefs.calClient, function (v) { planPrefs.calClient = v; rerender(); }));
+      }
+      var filingLbl = el('label', 'toolbar-check');
+      var filingCb = el('input'); filingCb.type = 'checkbox'; filingCb.checked = planPrefs.showFiling;
+      filingCb.addEventListener('change', function () { planPrefs.showFiling = filingCb.checked; rerender(); });
+      filingLbl.appendChild(filingCb); filingLbl.appendChild(document.createTextNode('Filing deadlines'));
+      toolbar.appendChild(filingLbl);
+
+      var items = filterByWho(allItems, planPrefs.calWho);
+      if (planPrefs.calScope !== 'all') items = items.filter(function (w) { return w.work_scope === planPrefs.calScope; });
+      if (planPrefs.calClient && planPrefs.calScope !== 'firm') items = items.filter(function (w) { return w.work_scope === 'firm' ? planPrefs.calScope === 'all' && false : w.client_id === planPrefs.calClient; });
+
+      var days;
+      if (planPrefs.calMode === 'week') {
+        var ws = startOfWeek(planPrefs.calAnchor);
+        days = []; for (var i = 0; i < 7; i++) days.push(addDays(ws, i));
+        range.textContent = dayLabel(days[0], { month: 'short', day: 'numeric' }) + ' – ' + dayLabel(days[6], { month: 'short', day: 'numeric', year: 'numeric' });
+      } else {
+        var a = parseDay(planPrefs.calAnchor);
+        var first = localDateStr(new Date(a.getFullYear(), a.getMonth(), 1));
+        var last = localDateStr(new Date(a.getFullYear(), a.getMonth() + 1, 0));
+        var gs = startOfWeek(first);
+        days = [];
+        for (var d = gs; days.length < 42; d = addDays(d, 1)) { days.push(d); if (days.length % 7 === 0 && d >= last) break; }
+        range.textContent = a.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      }
+      var monthNow = parseDay(planPrefs.calAnchor).getMonth();
+
+      var byDay = {}, filingsByDay = {};
+      items.forEach(function (w) {
+        var due = effectiveDue(w);
+        if (due) (byDay[due] = byDay[due] || []).push(w);
+        if (planPrefs.showFiling && w.work_scope !== 'firm' && w.external_due_date && w.external_due_date !== due && isOpen(w)) (filingsByDay[w.external_due_date] = filingsByDay[w.external_due_date] || []).push(w);
+      });
+      Object.keys(byDay).forEach(function (k) {
+        byDay[k].sort(function (x, y) { return (isOpen(y) - isOpen(x)) || ((y.priority === 'high') - (x.priority === 'high')); });
+      });
+
+      var cal = el('div', 'cal ' + (planPrefs.calMode === 'week' ? 'cal-week' : 'cal-month'));
+      var gridEl = el('div', 'cal-grid');
+      gridEl.setAttribute('role', 'grid');
+      gridEl.setAttribute('aria-label', range.textContent);
+      if (planPrefs.calMode === 'month') DOW_SHORT.forEach(function (n) { var h = el('div', 'cal-dow'); h.textContent = n; h.setAttribute('role', 'columnheader'); gridEl.appendChild(h); });
+      else DOW_SHORT.forEach(function (n) { var h = el('div', 'cal-dow'); h.textContent = n; h.setAttribute('role', 'columnheader'); gridEl.appendChild(h); });
+      var maxChips = planPrefs.calMode === 'week' ? 40 : 3;
+      days.forEach(function (day) {
+        var cell = el('div', 'cal-cell');
+        cell.setAttribute('role', 'gridcell');
+        if (planPrefs.calMode === 'month' && parseDay(day).getMonth() !== monthNow) cell.classList.add('is-outside');
+        if (isSaturday(day)) cell.classList.add('is-weekend');
+        if (day === todayStr) cell.classList.add('is-today');
+        var dayItems = byDay[day] || [];
+        var filings = filingsByDay[day] || [];
+        var dateRow = el('div', 'cal-date');
+        if (planPrefs.calMode === 'week') { var dsm = el('small'); dsm.textContent = DOW_SHORT[parseDay(day).getDay()]; dateRow.appendChild(dsm); }
+        var num = el('span', 'cal-date-num'); num.textContent = String(parseDay(day).getDate());
+        dateRow.appendChild(num);
+        var openCount = dayItems.filter(isOpen).length;
+        if (openCount) { var load = el('span', 'cal-load'); load.textContent = openCount + (planPrefs.calMode === 'week' ? (openCount === 1 ? ' item' : ' items') : ''); dateRow.appendChild(load); }
+        cell.appendChild(dateRow);
+        var dots = el('div', 'cal-dots');
+        dayItems.slice(0, 6).forEach(function (w) { var dd = el('i'); if (isClientOverdue(w)) dd.className = 'is-overdue'; dots.appendChild(dd); });
+        filings.slice(0, 3).forEach(function () { dots.appendChild(el('i', 'is-statutory')); });
+        cell.appendChild(dots);
+        var shown = 0;
+        filings.forEach(function (w) { if (shown < maxChips) { cell.appendChild(workChip(w, { statutory: true })); shown++; } });
+        dayItems.forEach(function (w) {
+          if (shown >= maxChips) return;
+          cell.appendChild(workChip(w, canReschedule(w) ? { draggable: 'date' } : null));
+          shown++;
+        });
+        var hidden = dayItems.length + filings.length - shown;
+        if (hidden > 0) {
+          var more = el('button', 'cal-more'); more.type = 'button'; more.textContent = '+' + hidden + ' more';
+          more.addEventListener('click', function () { itemsListModal(dayLabel(day, { weekday: 'long', month: 'long', day: 'numeric' }), filings.concat(dayItems)); });
+          cell.appendChild(more);
+        }
+        // Phones show dots only; tapping a day lists it underneath.
+        cell.addEventListener('click', function (e) {
+          if (window.matchMedia('(min-width: 901px)').matches) return;
+          if (e.target.closest('.wchip, .cal-more')) return;
+          showDayPanel(day, filings.concat(dayItems));
+        });
+        // Drop target: move the dragged item's internal target to this day.
+        cell.addEventListener('dragover', function (e) {
+          if (!dragState.item || dragState.kind !== 'date') return;
+          e.preventDefault(); e.dataTransfer.dropEffect = 'move'; cell.classList.add('is-drop');
+        });
+        cell.addEventListener('dragleave', function () { cell.classList.remove('is-drop'); });
+        cell.addEventListener('drop', function (e) {
+          cell.classList.remove('is-drop');
+          if (!dragState.item || dragState.kind !== 'date') return;
+          e.preventDefault();
+          rescheduleItem(dragState.item, day);
+        });
+        gridEl.appendChild(cell);
+      });
+      cal.appendChild(gridEl);
+      body.appendChild(cal);
+
+      var dayPanel = el('div', 'card day-panel cal-day-panel');
+      dayPanel.hidden = true;
+      body.appendChild(dayPanel);
+      function showDayPanel(day, list) {
+        clear(dayPanel); dayPanel.hidden = false;
+        var h = el('h2'); h.textContent = dayLabel(day, { weekday: 'long', month: 'long', day: 'numeric' }); dayPanel.appendChild(h);
+        if (!list.length) { var e = el('p', 'desc'); e.textContent = 'Nothing due.'; dayPanel.appendChild(e); }
+        list.forEach(function (w) { dayPanel.appendChild(workChip(w, { statutory: w.external_due_date === day && effectiveDue(w) !== day })); });
+        dayPanel.scrollIntoView({ block: 'nearest' });
+      }
+
+      var legend = el('div', 'legend');
+      legend.style.marginTop = '12px';
+      [['var(--blue)', 'In progress'], ['#8A93A6', 'To do'], ['#E0A21B', 'Waiting / filing deadline'], ['var(--violet)', 'In review'], ['var(--red)', 'Overdue / changes'], ['var(--green)', 'Completed']].forEach(function (l) {
+        var s = el('span'); var i2 = el('i'); i2.style.background = l[0]; s.appendChild(i2); s.appendChild(document.createTextNode(l[1])); legend.appendChild(s);
+      });
+      body.appendChild(legend);
+
+      var undated = items.filter(function (w) { return isOpen(w) && !effectiveDue(w); });
+      if (undated.length) {
+        var un = el('div', 'card cal-unscheduled');
+        var uh = el('h2'); uh.textContent = 'No date yet (' + undated.length + ')'; un.appendChild(uh);
+        var up = el('p', 'desc'); up.textContent = 'Drag one onto a day to give it a target date.'; un.appendChild(up);
+        undated.forEach(function (w) { un.appendChild(workChip(w, canReschedule(w) ? { draggable: 'date' } : null)); });
+        body.appendChild(un);
+      }
+    }
+    function shift(dir) {
+      var a = parseDay(planPrefs.calAnchor);
+      if (planPrefs.calMode === 'week') a.setDate(a.getDate() + 7 * dir);
+      else a = new Date(a.getFullYear(), a.getMonth() + dir, 1);
+      planPrefs.calAnchor = localDateStr(a);
+      rerender();
+    }
+    async function rescheduleItem(w, day) {
+      if (effectiveDue(w) === day && w.internal_due_date) return;
+      if (w.work_scope !== 'firm' && w.external_due_date && day > w.external_due_date) {
+        var ok = await confirmAction({ title: 'After the filing deadline?', message: 'The filing deadline for “' + workTitleLine(w) + '” is ' + fmtDate(w.external_due_date) + '. Set the internal target to ' + fmtDate(day) + ' anyway?', confirmLabel: 'Move it' });
+        if (!ok) return;
+      }
+      var res = await sb.from('work_items').update({ internal_due_date: day }).eq('id', w.id);
+      if (res.error) { toast('Could not reschedule: ' + res.error.message, true); return; }
+      w.internal_due_date = day;
+      toast('Moved to ' + fmtDate(day) + '.');
+      draw();
+    }
+    draw();
+  }
+
+  // ---------------- Board (drag between statuses) ----------------
+  async function renderBoardPage(main) {
+    var head = el('div', 'plan-head');
+    var hl = el('div');
+    var h1 = el('h1'); h1.textContent = 'Board';
+    var sub = el('div', 'plan-sub'); sub.textContent = 'Drag a card to move it to the next stage. Only moves you are allowed to make are offered.';
+    hl.appendChild(h1); hl.appendChild(sub);
+    head.appendChild(hl);
+    var newBtn = el('button', 'btn btn-sm'); newBtn.type = 'button'; newBtn.appendChild(icon('plus')); newBtn.appendChild(document.createTextNode('New'));
+    newBtn.addEventListener('click', function () { openNewMenu(newBtn); });
+    head.appendChild(newBtn);
+    main.appendChild(head);
+    var toolbar = el('div', 'plan-toolbar');
+    main.appendChild(toolbar);
+    var body = el('div');
+    main.appendChild(body);
+    var loadingEl = el('div', 'empty-note'); loadingEl.textContent = 'Loading…'; body.appendChild(loadingEl);
+    var allItems = await loadPlanItems();
+    if (!planPrefs.boardWho) planPrefs.boardWho = isReviewerOrAdmin() ? 'all' : 'me';
+
+    function draw() {
+      savePlanPrefs();
+      clear(toolbar); clear(body);
+      toolbar.appendChild(segmented('Work type', [['client', 'Client Work'], ['firm', 'Firm Work']], planPrefs.boardScope, function (v) { planPrefs.boardScope = v; draw(); }));
+      var spacer = el('div', 'spacer'); toolbar.appendChild(spacer);
+      toolbar.appendChild(planFilterSelect('Whose work', whoOptions(), planPrefs.boardWho, function (v) { planPrefs.boardWho = v; draw(); }));
+      if (planPrefs.boardScope === 'client') {
+        var clientOpts = [['', 'All clients']].concat(state.clients.filter(function (c) { return c.is_active; }).map(function (c) { return [c.id, c.name]; }));
+        toolbar.appendChild(planFilterSelect('Client', clientOpts, planPrefs.boardClient, function (v) { planPrefs.boardClient = v; draw(); }));
+      }
+      var statuses = planPrefs.boardScope === 'client' ? CLIENT_BOARD_STATUSES : FIRM_STATUSES;
+      var items = filterByWho(allItems.filter(function (w) { return w.work_scope === planPrefs.boardScope; }), planPrefs.boardWho);
+      if (planPrefs.boardScope === 'client' && planPrefs.boardClient) items = items.filter(function (w) { return w.client_id === planPrefs.boardClient; });
+      // Completed: only the last 14 days, so the column doesn't grow forever.
+      var cutoff = Date.now() - 14 * 86400000;
+      items = items.filter(function (w) { return isOpen(w) || new Date(w.completed_at || w.updated_at).getTime() >= cutoff; });
+
+      var hint = el('p', 'board-hint');
+      hint.textContent = planPrefs.boardScope === 'client'
+        ? 'Client Work follows its review steps: you can only drop a card where its workflow allows. Moving a card to Waiting for Client asks what you are waiting for.'
+        : 'Firm Work is shared: anyone can move any card. Moving to Blocked asks for a short reason.';
+      body.appendChild(hint);
+      var board = el('div', 'board');
+      board.setAttribute('aria-label', (planPrefs.boardScope === 'client' ? 'Client Work' : 'Firm Work') + ' board');
+      var cols = {};
+      statuses.forEach(function (st) {
+        var col = el('section', 'board-col');
+        col.setAttribute('data-status', st);
+        col.setAttribute('aria-label', STATUS_LABELS[st]);
+        var chipColor = { to_do: '#8A93A6', in_progress: 'var(--blue)', waiting_for_client: '#E0A21B', ready_for_review: 'var(--violet)', review: 'var(--violet)', changes_required: 'var(--red)', blocked: 'var(--red)', approved: 'var(--teal)', ready_to_submit: 'var(--gold-500)', completed: 'var(--green)' }[st];
+        col.style.setProperty('--chip', chipColor);
+        var ch = el('div', 'board-col-head');
+        var dot = el('span', 'dot');
+        var name = el('span'); name.textContent = STATUS_LABELS[st];
+        var count = el('span', 'count');
+        ch.appendChild(dot); ch.appendChild(name); ch.appendChild(count);
+        col.appendChild(ch);
+        var cb = el('div', 'board-col-body');
+        col.appendChild(cb);
+        var colItems = items.filter(function (w) { return w.status === st; }).sort(compareByDue);
+        count.textContent = String(colItems.length);
+        if (!colItems.length) { var e = el('div', 'board-empty'); e.textContent = 'Nothing here'; cb.appendChild(e); }
+        colItems.forEach(function (w) {
+          var movable = dropTargetsFor(w).filter(function (s) { return s !== w.status; }).length > 0;
+          var chip = workChip(w, movable ? {
+            draggable: 'status',
+            onDragStart: function (it) {
+              var allowed = dropTargetsFor(it);
+              Object.keys(cols).forEach(function (k) { cols[k].classList.toggle('is-blocked-drop', k !== it.status && allowed.indexOf(k) === -1); });
+            },
+            onDragEnd: function () { Object.keys(cols).forEach(function (k) { cols[k].classList.remove('is-blocked-drop', 'is-drop'); }); },
+          } : null);
+          var dueEl = el('span', 'wchip-meta');
+          var due = effectiveDue(w);
+          dueEl.textContent = due ? ('Due ' + fmtDate(due) + (w.external_due_date && w.external_due_date !== due ? ' · files ' + fmtDate(w.external_due_date) : '')) : 'No date';
+          if (isClientOverdue(w)) dueEl.style.color = 'var(--red)';
+          chip.appendChild(dueEl);
+          cb.appendChild(chip);
+        });
+        col.addEventListener('dragover', function (e) {
+          var it = dragState.item;
+          if (!it || dragState.kind !== 'status' || it.status === st) return;
+          if (dropTargetsFor(it).indexOf(st) === -1) return;
+          e.preventDefault(); e.dataTransfer.dropEffect = 'move'; col.classList.add('is-drop');
+        });
+        col.addEventListener('dragleave', function (e) { if (!col.contains(e.relatedTarget)) col.classList.remove('is-drop'); });
+        col.addEventListener('drop', function (e) {
+          col.classList.remove('is-drop');
+          var it = dragState.item;
+          if (!it || dragState.kind !== 'status' || it.status === st) return;
+          e.preventDefault();
+          moveItem(it, st);
+        });
+        cols[st] = col;
+        board.appendChild(col);
+      });
+      body.appendChild(board);
+    }
+    function moveItem(w, st) {
+      if (w.work_scope === 'firm') { moveFirmItem(w, st, draw); return; }
+      changeClientStatus(w, st, { onDone: draw, onRevert: draw });
+    }
+    draw();
+  }
+  // Firm Work status move from the Board. Blocked needs a reason, the
+  // same rule Firm Work Detail applies (the database requires it too).
+  function moveFirmItem(w, st, after) {
+    if (st !== 'blocked') {
+      sb.from('work_items').update({ status: st }).eq('id', w.id).then(function (res) {
+        if (res.error) { toast('Could not update status: ' + res.error.message, true); after(); return; }
+        w.status = st; toast('Moved to ' + STATUS_LABELS[st] + '.'); after();
+      });
+      return;
+    }
+    var wrap = el('div');
+    var head = el('div', 'modal-head');
+    var h2 = el('h2'); h2.textContent = 'What is blocking this?';
+    head.appendChild(h2);
+    wrap.appendChild(head);
+    var p = el('p', 'desc'); p.textContent = '“' + w.title + '” — a short sentence helps a teammate unblock it.'; wrap.appendChild(p);
+    var reason = el('textarea'); reason.rows = 3; reason.value = w.blocker_reason || '';
+    wrap.appendChild(field('Blocker reason', reason));
+    var actions = el('div', 'modal-actions');
+    var cancel = el('button', 'btn btn-outline'); cancel.type = 'button'; cancel.textContent = 'Cancel';
+    cancel.addEventListener('click', function () { closeModal(); after(); });
+    var save = el('button', 'btn'); save.type = 'button'; save.textContent = 'Mark Blocked';
+    save.addEventListener('click', async function () {
+      if (reason.value.trim().length < 10) { toast("Explain what's blocking this (at least a short sentence).", true); return; }
+      save.disabled = true;
+      var res = await sb.from('work_items').update({ status: 'blocked', blocker_reason: reason.value.trim() }).eq('id', w.id);
+      save.disabled = false;
+      if (res.error) { toast('Could not update status: ' + res.error.message, true); return; }
+      closeModal();
+      w.status = 'blocked'; w.blocker_reason = reason.value.trim();
+      toast('Marked Blocked.');
+      after();
+    });
+    actions.appendChild(cancel); actions.appendChild(save);
+    wrap.appendChild(actions);
+    openModal(wrap);
+  }
+
+  // ---------------- Workload (who has what, when) ----------------
+  async function renderWorkloadPage(main) {
+    var head = el('div', 'plan-head');
+    var hl = el('div');
+    var h1 = el('h1'); h1.textContent = 'Workload';
+    var sub = el('div', 'plan-sub'); sub.textContent = isAdmin()
+      ? 'Open work per person, by due date. Use it to spot overloaded days and rebalance before deadlines.'
+      : 'Open work per person, by due date — showing the Client Work you review plus all Firm Work.';
+    hl.appendChild(h1); hl.appendChild(sub);
+    head.appendChild(hl);
+    main.appendChild(head);
+    var toolbar = el('div', 'plan-toolbar');
+    main.appendChild(toolbar);
+    var body = el('div');
+    main.appendChild(body);
+    var loadingEl = el('div', 'empty-note'); loadingEl.textContent = 'Loading…'; body.appendChild(loadingEl);
+    var allItems = (await loadPlanItems()).filter(isOpen);
+
+    function draw() {
+      savePlanPrefs();
+      clear(toolbar); clear(body);
+      toolbar.appendChild(segmented('Range', [['7', '7 days'], ['14', '14 days'], ['28', '4 weeks']], String(planPrefs.wlDays), function (v) { planPrefs.wlDays = parseInt(v, 10); draw(); }));
+      var legend = el('div', 'legend'); legend.style.marginLeft = 'auto';
+      [['#F3F0E9', '1–2'], ['#F6E3B8', '3–4'], ['#EDB27A', '5+']].forEach(function (l) { var s = el('span'); var i = el('i'); i.style.background = l[0]; s.appendChild(i); s.appendChild(document.createTextNode(l[1] + ' due')); legend.appendChild(s); });
+      toolbar.appendChild(legend);
+
+      var todayStr = localDateStr();
+      var n = planPrefs.wlDays;
+      var days = []; for (var i = 0; i < n; i++) days.push(addDays(todayStr, i));
+      var last = days[days.length - 1];
+      var wl = el('div', 'wl');
+      var inner = el('div', 'wl-inner');
+      wl.appendChild(inner);
+      var headRow = el('div', 'wl-row wl-head'); headRow.style.setProperty('--days', String(n + 1));
+      var hp = el('div'); hp.textContent = 'Person'; headRow.appendChild(hp);
+      var ho = el('div'); ho.textContent = 'Late'; headRow.appendChild(ho);
+      days.forEach(function (d) {
+        var h = el('div' , d === todayStr ? 'is-today' : '');
+        h.textContent = n > 14 ? String(parseDay(d).getDate()) : (d === todayStr ? 'Today' : DOW_SHORT[parseDay(d).getDay()] + ' ' + parseDay(d).getDate());
+        headRow.appendChild(h);
+      });
+      var ht = el('div'); ht.textContent = 'Open'; headRow.appendChild(ht);
+      inner.appendChild(headRow);
+      var people = activeProfiles();
+      var maxOpen = 1;
+      var rows = people.map(function (p) {
+        var theirs = allItems.filter(function (w) { return w.assignee_id === p.id; });
+        maxOpen = Math.max(maxOpen, theirs.length);
+        return { p: p, items: theirs };
+      });
+      rows.forEach(function (r) {
+        var row = el('div', 'wl-row'); row.style.setProperty('--days', String(n + 1));
+        var person = el('div', 'wl-person');
+        person.appendChild(avatarFor(r.p.id));
+        var pt = el('div'); pt.style.minWidth = '0';
+        var nm = el('strong'); nm.textContent = r.p.full_name;
+        var role = el('small'); role.textContent = r.p.designation || (r.p.role.charAt(0).toUpperCase() + r.p.role.slice(1));
+        pt.appendChild(nm); pt.appendChild(role);
+        var bar = el('div', 'wl-bar'); var fill = el('span'); fill.style.width = Math.round((r.items.length / maxOpen) * 100) + '%'; bar.appendChild(fill); pt.appendChild(bar);
+        person.appendChild(pt);
+        row.appendChild(person);
+        var late = r.items.filter(function (w) { var d = effectiveDue(w); return d && d < todayStr && w.work_scope !== 'firm'; });
+        row.appendChild(loadCell(late, 'late', r.p.full_name + ' — late Client Work'));
+        days.forEach(function (d) {
+          var due = r.items.filter(function (w) { return effectiveDue(w) === d; });
+          var c = loadCell(due, isSaturday(d) ? 'weekend' : '', r.p.full_name + ' — ' + dayLabel(d, { weekday: 'long', month: 'long', day: 'numeric' }));
+          row.appendChild(c);
+        });
+        var tot = el('div', 'wl-total'); tot.textContent = String(r.items.length);
+        var beyond = r.items.filter(function (w) { var d = effectiveDue(w); return !d || d > last; }).length;
+        if (late.length) { var sm = el('small'); sm.textContent = late.length + ' late'; tot.appendChild(sm); }
+        else if (beyond) { var sm2 = el('small'); sm2.style.color = 'var(--ink-faint)'; sm2.textContent = beyond + ' later'; tot.appendChild(sm2); }
+        row.appendChild(tot);
+        inner.appendChild(row);
+      });
+      body.appendChild(wl);
+      var note = el('p', 'desc'); note.style.marginTop = '12px';
+      note.textContent = 'Counts use each item’s internal target (or its filing deadline when no target is set). Saturdays are shaded. Click a number to see the items.';
+      body.appendChild(note);
+    }
+    function loadCell(list, kind, title) {
+      var cell = el('div', 'wl-cell' + (kind === 'weekend' ? ' is-weekend' : ''));
+      var b = el('button'); b.type = 'button';
+      var nItems = list.length;
+      b.textContent = nItems ? String(nItems) : '·';
+      if (!nItems) b.disabled = true;
+      var bg = kind === 'late' && nItems ? 'var(--red-soft)' : nItems >= 5 ? '#EDB27A' : nItems >= 3 ? '#F6E3B8' : nItems ? '#F3F0E9' : 'transparent';
+      b.style.setProperty('--load-bg', bg);
+      if (kind === 'late' && nItems) b.style.color = 'var(--red)';
+      b.setAttribute('aria-label', title + ': ' + nItems + (nItems === 1 ? ' item' : ' items'));
+      b.addEventListener('click', function () { itemsListModal(title, list); });
+      cell.appendChild(b);
+      return cell;
+    }
+    draw();
+  }
+
+  // ---------------- Shell: New menu, bottom tab bar, shortcuts ----------------
+  var newMenuEl = null;
+  function closeNewMenu() {
+    if (!newMenuEl) return;
+    newMenuEl.remove(); newMenuEl = null;
+    document.removeEventListener('mousedown', newMenuOutside, true);
+  }
+  function newMenuOutside(e) { if (newMenuEl && !newMenuEl.contains(e.target)) closeNewMenu(); }
+  function openNewMenu(anchor) {
+    if (newMenuEl) { closeNewMenu(); return; }
+    var menu = el('div', 'new-menu');
+    menu.setAttribute('role', 'menu');
+    function item(iconName, title, desc, fn) {
+      var b = el('button'); b.type = 'button'; b.setAttribute('role', 'menuitem');
+      b.appendChild(icon(iconName));
+      var t = el('span'); var s = el('strong'); s.textContent = title; var sm = el('small'); sm.textContent = desc;
+      t.appendChild(s); t.appendChild(sm); b.appendChild(t);
+      b.addEventListener('click', function () { closeNewMenu(); closeNavDrawer(); fn(); });
+      menu.appendChild(b);
+    }
+    item('folder', 'Client Work', isReviewerOrAdmin() ? 'A filing, return or service for a client' : 'Client work assigned to you', function () { openNewWorkModal(); });
+    item('briefcase', 'Firm Work', 'Internal task: admin, marketing, research…', function () { openFirmWorkModal(function () { render(); }); });
+    item('list', 'Personal reminder', 'A private to-do only you can see', function () { openQuickTodoModal(); });
+    document.body.appendChild(menu);
+    var r = anchor.getBoundingClientRect();
+    var top = r.bottom + 6, left = r.left;
+    if (left + 280 > window.innerWidth - 8) left = window.innerWidth - 288;
+    if (top + 200 > window.innerHeight) top = Math.max(8, r.top - 6 - menu.offsetHeight);
+    menu.style.top = top + 'px'; menu.style.left = Math.max(8, left) + 'px';
+    newMenuEl = menu;
+    menu.querySelector('button').focus();
+    setTimeout(function () { document.addEventListener('mousedown', newMenuOutside, true); }, 0);
+    menu.addEventListener('keydown', function (e) {
+      var items = Array.prototype.slice.call(menu.querySelectorAll('button'));
+      var idx = items.indexOf(document.activeElement);
+      if (e.key === 'Escape') { closeNewMenu(); anchor.focus(); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); items[(idx + 1) % items.length].focus(); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); items[(idx - 1 + items.length) % items.length].focus(); }
+    });
+  }
+  function openQuickTodoModal() {
+    var wrap = el('div');
+    var head = el('div', 'modal-head');
+    var h2 = el('h2'); h2.textContent = 'New personal reminder';
+    head.appendChild(h2); wrap.appendChild(head);
+    var input = el('input'); input.type = 'text'; input.placeholder = 'e.g. Call Himalayan Trading about purchase bills';
+    wrap.appendChild(field('Reminder', input));
+    var hint = el('p', 'desc'); hint.textContent = 'Private to you — it shows on My Day and in My To-Do.'; wrap.appendChild(hint);
+    var actions = el('div', 'modal-actions');
+    var cancel = el('button', 'btn btn-outline'); cancel.type = 'button'; cancel.textContent = 'Cancel'; cancel.addEventListener('click', closeModal);
+    var save = el('button', 'btn'); save.type = 'button'; save.textContent = 'Add';
+    async function doSave() {
+      var text = input.value.trim();
+      if (!text) { toast('Write the reminder first.', true); return; }
+      save.disabled = true;
+      var r = await sb.from('personal_todos').insert({ user_id: state.user.id, text: text });
+      save.disabled = false;
+      if (r.error) { toast('Could not add: ' + r.error.message, true); return; }
+      closeModal(); toast('Reminder added.');
+      if (state.view === 'today' || state.view === 'todo') render();
+    }
+    save.addEventListener('click', doSave);
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') doSave(); });
+    actions.appendChild(cancel); actions.appendChild(save);
+    wrap.appendChild(actions);
+    openModal(wrap);
+  }
+  function renderTabbar() {
+    var bar = qs('#tabbar');
+    if (!bar) return;
+    clear(bar);
+    function tab(label, iconName, isActive, fn, cls) {
+      var b = el('button', cls || ''); b.type = 'button';
+      b.appendChild(icon(iconName));
+      var s = el('span'); s.textContent = label; b.appendChild(s);
+      if (isActive) { b.classList.add('is-active'); b.setAttribute('aria-current', 'page'); }
+      b.addEventListener('click', function (e) { fn(e, b); });
+      bar.appendChild(b);
+    }
+    tab('My Day', 'sun', state.view === 'today', function () { goto('today'); });
+    tab('Planner', 'calendar', state.view === 'planner', function () { goto('planner'); });
+    tab('New', 'plus', false, function (e, b) { openNewMenu(b); }, 'tab-new');
+    tab('Board', 'columns', state.view === 'board', function () { goto('board'); });
+    tab('Menu', 'menu', false, function () { openNavDrawer(); });
+  }
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K') && state.user) {
+      e.preventDefault();
+      goto('search');
+    }
+  });
 
   function attentionRow(w, reason, waitingSummary) {
     var row = el('div', 'attention-row' + (reason === 'waiting' ? ' reason-waiting' : reason === 'changes' ? ' reason-changes' : ''));
@@ -4493,94 +5374,15 @@
       statusSel.value = work.status;
       if (!canEditFull && !isMine) statusSel.disabled = true;
       var prevStatus = work.status;
-      statusSel.addEventListener('change', async function () {
-        var newStatus = statusSel.value;
-        // Fast, friendly client-side check — the real enforcement is the
-        // work_items_review_needs_reviewer DB constraint and the guard
-        // trigger's own check (both apply regardless of role, admins
-        // included), so this can't actually be bypassed even if this
-        // check were removed; it just avoids a round trip for the common
-        // case of someone forgetting to set a reviewer.
-        if (newStatus === 'ready_for_review' && !work.reviewer_id) {
-          toast('Assign a reviewer before sending this work for review.', true);
-          statusSel.value = prevStatus;
-          return;
-        }
-        if (newStatus === 'waiting_for_client' && prevStatus !== 'waiting_for_client') {
-          openWaitingModal(work, function (waitingFields, waitingItems) {
-            applyStatusChange(newStatus, waitingFields, waitingItems);
-          }, function () { statusSel.value = prevStatus; });
-          return;
-        }
-        applyStatusChange(newStatus, buildStatusPatch(newStatus));
+      statusSel.addEventListener('change', function () {
+        // Shared with the Board's drag-and-drop (see changeClientStatus()):
+        // one implementation of the reviewer check, waiting-for prompt,
+        // patch building and admin override, so both paths behave alike.
+        changeClientStatus(work, statusSel.value, {
+          onDone: function () { renderWorkDetail(id); },
+          onRevert: function () { statusSel.value = prevStatus; },
+        });
       });
-      function buildStatusPatch(newStatus, overrideReason) {
-        var patch = { status: newStatus };
-        if (newStatus !== 'waiting_for_client') { patch.waiting_reason = null; patch.waiting_since = null; patch.follow_up_date = null; patch.waiting_requested_by = null; }
-        // Tracks how long something has actually sat in the review queue —
-        // separate from updated_at, which any field change would bump —
-        // so the Manager Dashboard can flag reviews that are going stale.
-        patch.ready_for_review_at = newStatus === 'ready_for_review' ? new Date().toISOString() : null;
-        // completed_at was a reserved-but-unset column until the Reports
-        // page (V2 Task 16) needed a real completion timestamp for "Work
-        // Completed by Month"/"Completed Work by Period" — set it the same
-        // way ready_for_review_at is set here, and clear it if a status
-        // correction moves an item back out of Completed.
-        if (newStatus === 'completed') patch.completed_at = new Date().toISOString();
-        else if (prevStatus === 'completed') patch.completed_at = null;
-        if (overrideReason) patch.status_override_reason = overrideReason;
-        return patch;
-      }
-      async function applyStatusChange(newStatus, patch, newWaitingItemTitles) {
-        var res = await sb.from('work_items').update(patch).eq('id', work.id);
-        if (res.error) {
-          // Handbook Task 8: guard_work_item_update() rejects a normal-
-          // looking but not-actually-allowed transition (wrong stage,
-          // required checklist items unchecked, etc.) with a specific
-          // message. Only admin can supply a reason and retry as an
-          // explicit, audited override — anyone else just sees why it
-          // was blocked and has to fix the underlying thing instead.
-          if (isAdmin() && !patch.status_override_reason) {
-            statusSel.value = prevStatus;
-            openOverrideStatusModal(res.error.message, function (reason) {
-              applyStatusChange(newStatus, buildStatusPatch(newStatus, reason), newWaitingItemTitles);
-            });
-            return;
-          }
-          toast('Could not update status: ' + res.error.message, true);
-          statusSel.value = prevStatus;
-          return;
-        }
-        if (newWaitingItemTitles && newWaitingItemTitles.length) {
-          var rows = newWaitingItemTitles.map(function (title, i) {
-            return {
-              work_item_id: work.id,
-              title: title,
-              sort_order: i,
-              requested_date: patch.waiting_since || localDateStr(),
-              requested_by: state.user.id,
-              follow_up_date: patch.follow_up_date || null,
-            };
-          });
-          var waitRes = await sb.from('work_waiting_items').insert(rows);
-          // The status itself already changed; say plainly that the list
-          // of what we're waiting for didn't save, instead of a silent
-          // "Waiting for Client" with nothing listed.
-          if (waitRes.error) { toast('Status updated, but the waiting-for items could not be saved -- add them on the Waiting tab. (' + waitRes.error.message + ')', true); renderWorkDetail(id); return; }
-        }
-        // Leaving Waiting for Client through any path — not just "Mark
-        // Documents Received" — should resolve any outstanding waiting-
-        // checklist items too, so a later wait doesn't show stale items
-        // left over from one that was abandoned via the status dropdown
-        // instead of that button.
-        if (prevStatus === 'waiting_for_client' && newStatus !== 'waiting_for_client') {
-          var recvRes = await sb.from('work_waiting_items').update({ is_received: true }).eq('work_item_id', work.id);
-          if (recvRes.error) { toast('Status updated, but the waiting-for items could not be marked received. (' + recvRes.error.message + ')', true); renderWorkDetail(id); return; }
-        }
-        // Logged automatically by guard_work_item_update() (Handbook Task 7) — no client-side call needed or permitted.
-        toast(patch.status_override_reason ? 'Status overridden.' : 'Status updated.');
-        renderWorkDetail(id);
-      }
       statusWrap.appendChild(statusSel);
       if (!canEditFull) {
         var hint = el('span', 'f-hint'); hint.textContent = 'A reviewer sets Approved, Ready to Submit, or Completed.';
@@ -5121,6 +5923,89 @@
   // as a distinct 'status_override' entry (see the migration), never
   // silently applied. This is an escape hatch for genuine exceptions,
   // not a way around fixing the workflow — it should be rare.
+  // Client Work status change — the single implementation used by Work
+  // Details' status dropdown and the Board's drag-and-drop. Moved here
+  // unchanged from renderWorkDetail (Dec 2026) so the two can never drift:
+  // reviewer-required check, the Waiting-for-Client prompt, the patch
+  // (ready_for_review_at / completed_at / waiting fields), admin override
+  // on a guard rejection, and waiting-item bookkeeping. The database
+  // (guard_work_item_update) stays the real enforcement either way.
+  // opts: { onDone(), onRevert() }
+  function changeClientStatus(work, newStatus, opts) {
+    var prevStatus = work.status;
+    var onDone = (opts && opts.onDone) || function () {};
+    var onRevert = (opts && opts.onRevert) || function () {};
+    if (newStatus === prevStatus) { onRevert(); return; }
+    if (newStatus === 'ready_for_review' && !work.reviewer_id) {
+      toast('Assign a reviewer before sending this work for review.', true);
+      onRevert();
+      return;
+    }
+    if (newStatus === 'waiting_for_client' && prevStatus !== 'waiting_for_client') {
+      openWaitingModal(work, function (waitingFields, waitingItems) {
+        applyStatusChange(waitingFields, waitingItems);
+      }, onRevert);
+      return;
+    }
+    applyStatusChange(buildStatusPatch());
+
+    function buildStatusPatch(overrideReason) {
+      var patch = { status: newStatus };
+      if (newStatus !== 'waiting_for_client') { patch.waiting_reason = null; patch.waiting_since = null; patch.follow_up_date = null; patch.waiting_requested_by = null; }
+      // Tracks how long something has actually sat in the review queue —
+      // separate from updated_at, which any field change would bump.
+      patch.ready_for_review_at = newStatus === 'ready_for_review' ? new Date().toISOString() : null;
+      // Real completion timestamp for Reports; cleared if a correction
+      // moves an item back out of Completed.
+      if (newStatus === 'completed') patch.completed_at = new Date().toISOString();
+      else if (prevStatus === 'completed') patch.completed_at = null;
+      if (overrideReason) patch.status_override_reason = overrideReason;
+      return patch;
+    }
+    async function applyStatusChange(patch, newWaitingItemTitles) {
+      var res = await sb.from('work_items').update(patch).eq('id', work.id);
+      if (res.error) {
+        // guard_work_item_update() rejects a not-actually-allowed
+        // transition with a specific message. Only admin can supply a
+        // reason and retry as an explicit, audited override.
+        if (isAdmin() && !patch.status_override_reason) {
+          onRevert();
+          openOverrideStatusModal(res.error.message, function (reason) {
+            applyStatusChange(buildStatusPatch(reason), newWaitingItemTitles);
+          });
+          return;
+        }
+        toast('Could not update status: ' + res.error.message, true);
+        onRevert();
+        return;
+      }
+      if (newWaitingItemTitles && newWaitingItemTitles.length) {
+        var rows = newWaitingItemTitles.map(function (title, i) {
+          return {
+            work_item_id: work.id,
+            title: title,
+            sort_order: i,
+            requested_date: patch.waiting_since || localDateStr(),
+            requested_by: state.user.id,
+            follow_up_date: patch.follow_up_date || null,
+          };
+        });
+        var waitRes = await sb.from('work_waiting_items').insert(rows);
+        if (waitRes.error) { toast('Status updated, but the waiting-for items could not be saved -- add them on the Waiting tab. (' + waitRes.error.message + ')', true); onDone(); return; }
+      }
+      // Leaving Waiting for Client through any path resolves outstanding
+      // waiting-checklist items, so a later wait doesn't show stale ones.
+      if (prevStatus === 'waiting_for_client' && newStatus !== 'waiting_for_client') {
+        var recvRes = await sb.from('work_waiting_items').update({ is_received: true }).eq('work_item_id', work.id);
+        if (recvRes.error) { toast('Status updated, but the waiting-for items could not be marked received. (' + recvRes.error.message + ')', true); onDone(); return; }
+      }
+      // Logged automatically by guard_work_item_update() (Handbook Task 7).
+      work.status = newStatus;
+      toast(patch.status_override_reason ? 'Status overridden.' : 'Status updated.');
+      onDone();
+    }
+  }
+
   function openOverrideStatusModal(blockedReason, onConfirm) {
     var wrap = el('div');
     var head = el('div', 'modal-head');

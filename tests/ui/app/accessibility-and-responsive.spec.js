@@ -182,7 +182,7 @@ test.describe('Label association (Task 35)', () => {
 test.describe('Touch targets (Task 35)', () => {
   test('primary sidebar buttons and page-level tabs meet the WCAG 2.5.8 24x24px minimum target size', async ({ page }) => {
     await loginAsAdmin(page);
-    const todayBtn = page.getByRole('button', { name: 'Today', exact: true });
+    const todayBtn = page.getByRole('button', { name: 'My Day', exact: true });
     const box = await todayBtn.boundingBox();
     expect(box.height).toBeGreaterThanOrEqual(24);
     expect(box.width).toBeGreaterThanOrEqual(24);

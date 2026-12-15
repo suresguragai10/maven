@@ -98,6 +98,33 @@ resource-planning/capacity views, or any other heavyweight
 project-management surface. Grouping and a simple list is the ceiling
 for V1.
 
+## Planning views (approved December 2026)
+
+The owner explicitly approved four planning screens in December 2026,
+superseding the "no Kanban / no capacity view" line above for these
+specific screens only:
+
+- **My Day**: the landing screen. Greeting, attendance, a seven-day
+  strip, what needs attention, what is coming up, the review queue and
+  personal reminders.
+- **Planner**: a week and month calendar of internal targets, with
+  filing (external) deadlines shown as fixed markers. Dragging a card to
+  another day changes only its internal target. The people who may drag
+  are the same people Work Details' Edit button lets change dates: the
+  assignee, the assigned reviewer, or an admin for Client Work, and any
+  active teammate for Firm Work.
+- **Board**: status columns. A Client Work card can only be dropped
+  where the transition map allows for that person, and every drop goes
+  through the same status-change path as Work Details: waiting details,
+  reviewer check, and the audited admin override. Firm Work's Blocked
+  status still requires a reason.
+- **Workload**: reviewers and admins only. Open items per person per day
+  for the next 7, 14 or 28 days, by due date. It is a count, not hour
+  estimates or capacity planning.
+
+Dates are English (Gregorian) only. Gantt charts, dependencies, time
+estimates and resource levelling remain **not** approved.
+
 ## No Decision-Needed / owner-approval queue
 
 Firm Work has no "pending owner approval" state and no separate

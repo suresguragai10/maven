@@ -35,13 +35,15 @@ test.describe('Work Desk navigation (Task 22)', () => {
     page.on('pageerror', (err) => errors.push(err.message));
     await login(page);
 
-    // Admin sees the fullest sidebar: Today, My Work, Client Work, Firm
-    // Work, Team, Reports, Personal, Admin — 8 primary destinations, each
-    // a real, visible button (the external CMS link is not counted, same
-    // as before this task).
-    const primaryButtons = page.locator('#sidebar button');
-    await expect(primaryButtons).toHaveCount(8);
-    for (const label of ['Today', 'My Work', 'Client Work', 'Firm Work', 'Team', 'Reports', 'Personal', 'Admin']) {
+    // Admin sees the fullest sidebar (December 2026 redesign): a Plan
+    // section (My Day, Planner, Board, Workload) above the original
+    // destinations (My Work, Client Work, Firm Work, Team, Reports,
+    // Personal, Admin): 11 nav rows, each a real, visible button. The
+    // brand button, the "New" button and the external CMS link are not
+    // nav rows and aren't counted.
+    const primaryButtons = page.locator('#sidebar button.nav-item');
+    await expect(primaryButtons).toHaveCount(11);
+    for (const label of ['My Day', 'Planner', 'Board', 'Workload', 'My Work', 'Client Work', 'Firm Work', 'Team', 'Reports', 'Personal', 'Admin']) {
       await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
     }
     // Global Search is a topbar utility now, not a sidebar destination.
@@ -71,9 +73,16 @@ test.describe('Work Desk navigation (Task 22)', () => {
     await expect(page.getByRole('heading', { name: 'Search' })).toBeVisible();
   });
 
-  test('clicking the topbar logo returns to Today from anywhere, no page reload needed', async ({ page }) => {
+  test('clicking the logo returns to My Day from anywhere, no page reload needed', async ({ page }) => {
     await login(page);
+    // Desktop: the logo lives at the top of the sidebar.
     await page.getByRole('button', { name: 'Firm Work', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Firm Work', level: 1 })).toBeVisible();
+    await page.locator('#sidebar .side-brand').click();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/Good (morning|afternoon|evening)/);
+    // Phone: the sidebar is a drawer, so the logo sits in the topbar.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => { location.hash = 'firm-work'; });
     await expect(page.getByRole('heading', { name: 'Firm Work', level: 1 })).toBeVisible();
     await page.locator('#brandHomeBtn').click();
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/Good (morning|afternoon|evening)/);
@@ -90,7 +99,7 @@ test.describe('Work Desk navigation (Task 22)', () => {
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(page.locator('#sidebar')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Today', exact: true })).toBeVisible();
+    await expect(page.locator('#sidebar').getByRole('button', { name: 'My Day', exact: true })).toBeVisible();
 
     // Escape closes it and returns focus to the toggle button.
     await page.keyboard.press('Escape');
@@ -151,12 +160,12 @@ test.describe('Work Desk navigation (Task 22)', () => {
     await page.getByRole('button', { name: /sign in/i }).click();
     await expect(page.locator('#app')).not.toHaveClass(/hidden/);
 
-    await page.getByRole('button', { name: 'Today', exact: true }).click();
+    await page.getByRole('button', { name: 'My Day', exact: true }).click();
     await page.evaluate((id) => { location.hash = 'firmwork/' + id; }, FIRM1.id);
     await expect(page.getByRole('heading', { name: 'Renew office internet', level: 1 })).toBeVisible();
     await expect(page.locator('#sidebar button.is-active')).toHaveText('Firm Work');
 
-    await page.getByRole('button', { name: 'Today', exact: true }).click();
+    await page.getByRole('button', { name: 'My Day', exact: true }).click();
     await page.evaluate((id) => { location.hash = 'client/' + id; }, CLIENT_A.id);
     await expect(page.getByRole('heading', { name: CLIENT_A.name, level: 1 })).toBeVisible();
     await expect(page.locator('#sidebar button.is-active')).toHaveText('Client Work');

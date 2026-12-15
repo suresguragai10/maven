@@ -477,6 +477,7 @@ const staffDest = path.join(__dirname, 'dist', 'staff');
 fs.mkdirSync(staffDest, { recursive: true });
 fs.copyFileSync(path.join(__dirname, 'staff', 'index.html'), path.join(staffDest, 'index.html'));
 fs.copyFileSync(path.join(__dirname, 'staff', 'staff.js'), path.join(staffDest, 'staff.js'));
+fs.copyFileSync(path.join(__dirname, 'staff', 'desk.css'), path.join(staffDest, 'desk.css'));
 fs.copyFileSync(path.join(__dirname, 'staff', 'manifest.webmanifest'), path.join(staffDest, 'manifest.webmanifest'));
 fs.copyFileSync(path.join(__dirname, 'staff', 'sw.js'), path.join(staffDest, 'sw.js'));
 fs.copyFileSync(path.join(__dirname, 'staff', 'offline.html'), path.join(staffDest, 'offline.html'));
